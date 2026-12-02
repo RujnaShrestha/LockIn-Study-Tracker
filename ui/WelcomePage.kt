@@ -1,5 +1,6 @@
 package com.example.lockin_safalta
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -53,7 +54,14 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             LockinsafaltaTheme {
-                WelcomeBody()
+                WelcomeBody(
+                    onGetStarted = {
+                        startActivity(Intent(this@MainActivity, RegisterPage::class.java))
+                    },
+                    onHaveAccount = {
+                        startActivity(Intent(this@MainActivity, LoginPage::class.java))
+                    }
+                )
             }
         }
     }

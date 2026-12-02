@@ -1,6 +1,9 @@
 package com.example.lockin_safalta
 
+import android.content.Intent
 import android.os.Bundle
+import android.util.Patterns
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -55,6 +58,7 @@ private val CreamBackground = Color(0xFFFBF3E0)
 private val FieldBorder = Color(0xFFE8E0CC)
 private val HintGray = Color(0xFF6B6B76)
 private val Ink = Color(0xFF111111)
+private val ErrorCoral = Color(0xFFF2706B)
 
 class RegisterPage : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,11 +68,17 @@ class RegisterPage : ComponentActivity() {
             LockinsafaltaTheme {
                 RegisterScreen(
                     onBack = { finish() },
-                    onSignUp = { name, email, password ->
-
+                    onSignUp = { _, _, _ ->
+                        Toast.makeText(
+                            this@RegisterPage,
+                            "Account created! Please log in.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        startActivity(Intent(this@RegisterPage, LoginPage::class.java))
+                        finish()
                     },
                     onLoginClick = {
-
+                        startActivity(Intent(this@RegisterPage, LoginPage::class.java))
                     }
                 )
             }
@@ -85,6 +95,7 @@ fun RegisterScreen(
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -133,7 +144,10 @@ fun RegisterScreen(
         LabeledField(
             label = "Full name",
             value = fullName,
-            onValueChange = { fullName = it },
+            onValueChange = {
+                fullName = it
+                errorMessage = null
+            },
             placeholder = "Alex Rivera",
             icon = Icons.Filled.Person
         )
@@ -143,7 +157,10 @@ fun RegisterScreen(
         LabeledField(
             label = "Email",
             value = email,
-            onValueChange = { email = it },
+            onValueChange = {
+                email = it
+                errorMessage = null
+            },
             placeholder = "alex@university.edu",
             icon = Icons.Filled.Email,
             keyboardType = KeyboardType.Email
@@ -154,17 +171,42 @@ fun RegisterScreen(
         LabeledField(
             label = "Password",
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                errorMessage = null
+            },
             placeholder = "••••••••",
             icon = Icons.Filled.Lock,
             keyboardType = KeyboardType.Password,
             isPassword = true
         )
 
+        errorMessage?.let { message ->
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = message,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = ErrorCoral
+            )
+        }
+
         Spacer(Modifier.weight(1f))
 
         Button(
-            onClick = { onSignUp(fullName, email, password) },
+            onClick = {
+                val problem = when {
+                    fullName.isBlank() -> "Please enter your full name."
+                    !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() ->
+                        "Please enter a valid email address."
+                    password.length < 6 -> "Password must be at least 6 characters."
+                    else -> null
+                }
+                errorMessage = problem
+                if (problem == null) {
+                    onSignUp(fullName.trim(), email.trim(), password)
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
@@ -246,8 +288,6 @@ private fun LabeledField(
         )
     }
 }
-
-
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 740)
 @Composable

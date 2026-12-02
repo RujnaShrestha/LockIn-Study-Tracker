@@ -68,7 +68,14 @@ class LoginPage : ComponentActivity() {
                 LoginScreen(
                     onBack = { finish() },
                     onLogin = { email, password ->
-                        email == "test@test.com" && password == "123456"
+                        val success = email == "test@test.com" && password == "123456"
+                        if (success) {
+                            startActivity(
+                                Intent(this@LoginPage, MotivationAndFocusPage::class.java)
+                            )
+                            finish()
+                        }
+                        success
                     },
                     onForgotPassword = { },
                     onCreateAccount = {
