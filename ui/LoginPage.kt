@@ -2,6 +2,7 @@ package com.example.lockin_safalta
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -67,15 +68,28 @@ class LoginPage : ComponentActivity() {
             LockinsafaltaTheme {
                 LoginScreen(
                     onBack = { finish() },
-                    onLogin = { email, password ->
-                        val success = email == "test@test.com" && password == "123456"
-                        if (success) {
-                            startActivity(
-                                Intent(this@LoginPage, MotivationAndFocusPage::class.java)
-                            )
-                            finish()
+                    onLogin = { email, password, isAdmin ->
+                        when {
+                            // Admin tab + admin credentials -> Motivation & Focus screen
+                            isAdmin && email == "admin@lockin.com" && password == "admin123" -> {
+                                startActivity(
+                                    Intent(this@LoginPage, MotivationAndFocusPage::class.java)
+                                )
+                                finish()
+                                true
+                            }
+                            // User tab + user credentials -> no user screen built yet
+                            !isAdmin && email == "test@test.com" && password == "123456" -> {
+                                Toast.makeText(
+                                    this@LoginPage,
+                                    "Logged in as user",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                // TODO: startActivity(Intent(this@LoginPage, UserHomePage::class.java)); finish()
+                                true
+                            }
+                            else -> false
                         }
-                        success
                     },
                     onForgotPassword = { },
                     onCreateAccount = {
@@ -90,7 +104,7 @@ class LoginPage : ComponentActivity() {
 @Composable
 fun LoginScreen(
     onBack: () -> Unit = {},
-    onLogin: (String, String) -> Boolean = { _, _ -> false },
+    onLogin: (String, String, Boolean) -> Boolean = { _, _, _ -> false },
     onForgotPassword: () -> Unit = {},
     onCreateAccount: () -> Unit = {},
     initialError: Boolean = false
@@ -98,6 +112,7 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showError by remember { mutableStateOf(initialError) }
+    var isAdmin by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -161,6 +176,35 @@ fun LoginScreen(
             Spacer(Modifier.height(16.dp))
         }
 
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
+                .background(Color.White)
+                .padding(4.dp)
+        ) {
+            RoleTab(
+                text = "User",
+                selected = !isAdmin,
+                onClick = {
+                    isAdmin = false
+                    showError = false
+                },
+                modifier = Modifier.weight(1f)
+            )
+            RoleTab(
+                text = "Admin",
+                selected = isAdmin,
+                onClick = {
+                    isAdmin = true
+                    showError = false
+                },
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
         LoginField(
             label = "Email",
             value = email,
@@ -204,7 +248,7 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                val success = onLogin(email.trim(), password)
+                val success = onLogin(email.trim(), password, isAdmin)
                 showError = !success
             },
             modifier = Modifier
@@ -238,6 +282,30 @@ fun LoginScreen(
         )
 
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun RoleTab(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) LoginInk else Color.Transparent)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) Color.White else LoginInk
+        )
     }
 }
 
