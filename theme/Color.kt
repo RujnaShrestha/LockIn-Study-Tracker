@@ -1,4 +1,4 @@
-package com.example.lockinkashyabi.ui.theme
+package com.example.lockinkashyabi.ui.`LockIn-Study-Tracker`.theme
 
 import androidx.compose.ui.graphics.Color
 
