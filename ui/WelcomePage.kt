@@ -42,7 +42,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.lockin_safalta.ui.theme.LockinsafaltaTheme
 
-class MainActivity : ComponentActivity() {
+class WelcomePage : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -56,10 +56,10 @@ class MainActivity : ComponentActivity() {
             LockinsafaltaTheme {
                 WelcomeBody(
                     onGetStarted = {
-                        startActivity(Intent(this@MainActivity, RegisterPage::class.java))
+                        startActivity(Intent(this@WelcomePage, RegisterPage::class.java))
                     },
                     onHaveAccount = {
-                        startActivity(Intent(this@MainActivity, LoginPage::class.java))
+                        startActivity(Intent(this@WelcomePage, LoginPage::class.java))
                     }
                 )
             }
