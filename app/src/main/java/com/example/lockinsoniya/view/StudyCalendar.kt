@@ -84,6 +84,7 @@ fun StudyCalendarScreen(onNavigate: (Int) -> Unit = {}) {
                 fontWeight = FontWeight.Bold,
                 color = CalendarText
             )
+
             CalendarMonthCard(
                 year = year,
                 month = month,
@@ -115,6 +116,7 @@ private fun CalendarMonthCard(
     val cells = List(offset) { 0 } + (1..totalDays).toList()
 
     CalendarCard {
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
