@@ -100,6 +100,7 @@ private fun AdminProfileCard() {
                     .size(46.dp)
                     .background(AdminDark),
                 contentAlignment = Alignment.Center
+
             ) {
                 Text("AC", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
@@ -112,6 +113,7 @@ private fun AdminProfileCard() {
                     AdminBadge("Lead System Admin", AdminYellow)
                     AdminBadge("LockIn Global", AdminBlue)
                 }
+
             }
         }
 
