@@ -75,6 +75,7 @@ fun StudyStreakScreen(
     weekDone: List<Boolean> = listOf(true, true, true, true, true, true, false),
     onBack: () -> Unit = {},
     onTabSelected: (Int) -> Unit = {}
+
 ) {
     Box(
         modifier = Modifier
@@ -131,6 +132,7 @@ fun StudyStreakScreen(
                             Icons.Outlined.LocalFireDepartment,
                             contentDescription = null,
                             tint = StreakInk,
+
                             modifier = Modifier.size(28.dp)
                         )
                     }
