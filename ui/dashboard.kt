@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,16 +63,22 @@ class DashboardActivity : ComponentActivity() {
     }
 }
 
+// Colors used in design
+private val CreamBg = Color(0xFFFAF7F2)
+private val DarkEspresso = Color(0xFF382C2A)
+private val SoftYellow = Color(0xFFFFEEA9)
+private val SoftBlue = Color(0xFFCBE3EF)
+private val TextGrey = Color(0xFF7A736E)
+private val BorderGrey = Color(0xFFEFE8DD)
+
 @Composable
 fun DashboardScreen(
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = Color(0xFFF3F4F9)
-
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(backgroundColor)
+            .background(CreamBg)
     ) {
         // Main scrollable content
         Column(
@@ -79,7 +86,7 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(top = 16.dp, bottom = 110.dp), // Extra bottom padding so all content is reachable above floating nav bar
+                .padding(top = 16.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             HeaderSection()
@@ -110,19 +117,19 @@ private fun HeaderSection() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Profile Avatar Circle
+            // Profile Avatar Circle (Yellow background with Dark Espresso 'A')
             Box(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFF2C8C5)),
+                    .background(SoftYellow),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "A",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1D1B20)
+                    color = DarkEspresso
                 )
             }
 
@@ -131,12 +138,12 @@ private fun HeaderSection() {
                     text = "Hello, Alex!",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F)
+                    color = DarkEspresso
                 )
                 Text(
                     text = "Ready to lock in?",
                     fontSize = 14.sp,
-                    color = Color(0xFF79747E)
+                    color = TextGrey
                 )
             }
         }
@@ -146,23 +153,23 @@ private fun HeaderSection() {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             HeaderIconButton(
-                onClick = { /* TODO: Search action */ }
+                onClick = { /* Search action */ }
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
                     contentDescription = "Search",
-                    tint = Color(0xFF1C1B1F),
+                    tint = DarkEspresso,
                     modifier = Modifier.size(20.dp)
                 )
             }
 
             HeaderIconButton(
-                onClick = { /* TODO: Notifications action */ }
+                onClick = { /* Notifications action */ }
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = "Notifications",
-                    tint = Color(0xFF1C1B1F),
+                    tint = DarkEspresso,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -193,11 +200,9 @@ private fun HeaderIconButton(
 
 @Composable
 private fun TodayStudyCard() {
-    val lavenderCardColor = Color(0xFFDDD6FE)
-
     Surface(
         shape = RoundedCornerShape(28.dp),
-        color = lavenderCardColor,
+        color = SoftBlue,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -214,20 +219,20 @@ private fun TodayStudyCard() {
                         text = "Today’s study",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF2E2C38)
+                        color = DarkEspresso
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "2h 40m",
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1C1B1F)
+                        color = DarkEspresso
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "of 4h daily goal",
                         fontSize = 13.sp,
-                        color = Color(0xFF636070)
+                        color = DarkEspresso.copy(alpha = 0.7f)
                     )
                 }
 
@@ -245,7 +250,7 @@ private fun TodayStudyCard() {
                         )
                         // Progress arc (67%)
                         drawArc(
-                            color = Color.Black,
+                            color = DarkEspresso,
                             startAngle = -90f,
                             sweepAngle = 0.67f * 360f,
                             useCenter = false,
@@ -256,7 +261,7 @@ private fun TodayStudyCard() {
                         text = "67%",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1C1B1F)
+                        color = DarkEspresso
                     )
                 }
             }
@@ -276,7 +281,7 @@ private fun TodayStudyCard() {
                         .fillMaxWidth(0.67f)
                         .height(12.dp)
                         .clip(CircleShape)
-                        .background(Color.Black)
+                        .background(DarkEspresso)
                 )
             }
         }
@@ -289,10 +294,10 @@ private fun StreakAndTasksRow() {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Study streak Card
+        // Study streak Card (Soft Yellow)
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color(0xFFF9C4DB), // Soft Pastel Pink
+            color = SoftYellow,
             modifier = Modifier.weight(1f)
         ) {
             Column(
@@ -301,7 +306,7 @@ private fun StreakAndTasksRow() {
                 Icon(
                     imageVector = Icons.Outlined.LocalFireDepartment,
                     contentDescription = null,
-                    tint = Color(0xFF1C1B1F),
+                    tint = DarkEspresso,
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -309,22 +314,23 @@ private fun StreakAndTasksRow() {
                     text = "12 days",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F)
+                    color = DarkEspresso
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Study streak",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF555058)
+                    color = DarkEspresso.copy(alpha = 0.7f)
                 )
             }
         }
 
-        // Tasks completed Card
+        // Tasks completed Card (White with Border)
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = Color(0xFFB5EAD7), // Soft Pastel Mint
+            color = Color.White,
+            border = BorderStroke(1.dp, BorderGrey),
             modifier = Modifier.weight(1f)
         ) {
             Column(
@@ -333,7 +339,7 @@ private fun StreakAndTasksRow() {
                 Icon(
                     imageVector = Icons.Outlined.TaskAlt,
                     contentDescription = null,
-                    tint = Color(0xFF1C1B1F),
+                    tint = DarkEspresso,
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -341,14 +347,14 @@ private fun StreakAndTasksRow() {
                     text = "5 / 8",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F)
+                    color = DarkEspresso
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Tasks completed",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF4C5854)
+                    color = TextGrey
                 )
             }
         }
@@ -360,6 +366,7 @@ private fun TodayTasksCard() {
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = Color.White,
+        border = BorderStroke(1.dp, BorderGrey),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -376,34 +383,34 @@ private fun TodayTasksCard() {
                     text = "Today’s tasks",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1C1B1F)
+                    color = DarkEspresso
                 )
                 Text(
                     text = "See all",
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF79747E),
-                    modifier = Modifier.clickable { /* TODO: See all tasks */ }
+                    fontWeight = FontWeight.Bold,
+                    color = TextGrey,
+                    modifier = Modifier.clickable { /* See all tasks */ }
                 )
             }
 
             // Task List
             TaskItem(
-                badgeColor = Color(0xFFF2C8C5), // Peach/Pink
+                badgeColor = SoftYellow,
                 title = "Finish calculus problem set",
                 subtitle = "Due 6:00 PM",
                 isCompleted = false
             )
 
             TaskItem(
-                badgeColor = Color(0xFFFBE4C8), // Light Orange/Beige
+                badgeColor = SoftBlue,
                 title = "Read chapter 7 – Biology",
                 subtitle = "Due tomorrow",
                 isCompleted = false
             )
 
             TaskItem(
-                badgeColor = Color(0xFF1C1B1F), // Completed Task (Dark Black with Checkmark)
+                badgeColor = DarkEspresso,
                 title = "Submit lab report",
                 subtitle = "Done",
                 isCompleted = true
@@ -448,13 +455,13 @@ private fun TaskItem(
                 text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF1C1B1F)
+                color = DarkEspresso
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 fontSize = 13.sp,
-                color = Color(0xFF79747E)
+                color = TextGrey
             )
         }
     }
@@ -463,9 +470,9 @@ private fun TaskItem(
 @Composable
 private fun StartStudySessionButton() {
     Surface(
-        onClick = { /* TODO: Start study session */ },
+        onClick = { /* Start study session */ },
         shape = CircleShape,
-        color = Color(0xFF141414),
+        color = DarkEspresso,
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
@@ -509,18 +516,18 @@ private fun FloatingBottomNavigation(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Selected Home tab
+            // Selected Home tab (Soft Blue background)
             Box(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFDDD6FE)),
+                    .background(SoftBlue),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Home,
                     contentDescription = "Home",
-                    tint = Color(0xFF1C1B1F),
+                    tint = DarkEspresso,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -530,7 +537,7 @@ private fun FloatingBottomNavigation(
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = "Timer",
-                    tint = Color(0xFF79747E),
+                    tint = TextGrey,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -539,7 +546,7 @@ private fun FloatingBottomNavigation(
                 Icon(
                     imageVector = Icons.Outlined.TaskAlt,
                     contentDescription = "Tasks",
-                    tint = Color(0xFF79747E),
+                    tint = TextGrey,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -548,7 +555,7 @@ private fun FloatingBottomNavigation(
                 Icon(
                     imageVector = Icons.Outlined.BarChart,
                     contentDescription = "Analytics",
-                    tint = Color(0xFF79747E),
+                    tint = TextGrey,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -557,7 +564,7 @@ private fun FloatingBottomNavigation(
                 Icon(
                     imageVector = Icons.Outlined.GridView,
                     contentDescription = "Grid",
-                    tint = Color(0xFF79747E),
+                    tint = TextGrey,
                     modifier = Modifier.size(22.dp)
                 )
             }
