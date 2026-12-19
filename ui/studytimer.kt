@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Icon
@@ -43,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -67,9 +68,11 @@ class StudyTimerActivity : ComponentActivity() {
 fun StudyTimerScreen(
     modifier: Modifier = Modifier
 ) {
-    val yellowBackgroundColor = Color(0xFFF7D560)
-    val creamCardColor = Color(0xFFFFF7DF)
-    val darkColor = Color(0xFF141414)
+    val creamBackgroundColor = Color(0xFFFAF7F2)
+    val darkEspresso = Color(0xFF382C2A)
+    val softYellow = Color(0xFFFFEEA9)
+    val softBlue = Color(0xFFCBE3EF)
+    val cardBorder = Color(0xFFEFE8DD)
 
     var selectedMode by remember { mutableIntStateOf(0) } // 0: Study timer, 1: Pomodoro
     var selectedSubjectIndex by remember { mutableIntStateOf(0) }
@@ -80,7 +83,7 @@ fun StudyTimerScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(yellowBackgroundColor)
+            .background(creamBackgroundColor)
     ) {
         Column(
             modifier = Modifier
@@ -89,14 +92,14 @@ fun StudyTimerScreen(
                 .padding(horizontal = 20.dp)
                 .padding(top = 16.dp, bottom = 110.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Header Title
             Text(
                 text = "Study Timer",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = darkColor,
+                color = darkEspresso,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -106,8 +109,8 @@ fun StudyTimerScreen(
             ModeSelector(
                 selectedMode = selectedMode,
                 onModeSelected = { selectedMode = it },
-                creamColor = creamCardColor,
-                darkColor = darkColor
+                darkColor = darkEspresso,
+                borderColor = cardBorder
             )
 
             // Subject Selector Tags
@@ -119,28 +122,30 @@ fun StudyTimerScreen(
                     SubjectTag(
                         text = subject,
                         isSelected = (index == selectedSubjectIndex),
+                        isAddTag = (index == subjects.size - 1),
                         onClick = {
                             if (index < subjects.size - 1) {
                                 selectedSubjectIndex = index
                             } else {
-                                // TODO: Add subject action
+                                // Add subject action
                             }
                         },
-                        creamColor = creamCardColor,
-                        darkColor = darkColor
+                        darkColor = darkEspresso,
+                        yellowColor = softYellow,
+                        borderColor = cardBorder
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Main Circular Timer Display
+            // Main Circular Timer Display (Soft Yellow Fill, Dark Espresso Outer Ring)
             TimerDisplayCircle(
                 timeText = "00:42:15",
                 subjectName = subjects.getOrNull(selectedSubjectIndex) ?: "Calculus",
                 isRunning = isRunning,
-                creamColor = creamCardColor,
-                darkColor = darkColor
+                fillColor = softYellow,
+                darkColor = darkEspresso
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -154,7 +159,7 @@ fun StudyTimerScreen(
                 Surface(
                     onClick = { isRunning = !isRunning },
                     shape = CircleShape,
-                    color = darkColor,
+                    color = darkEspresso,
                     modifier = Modifier.size(64.dp)
                 ) {
                     Box(
@@ -174,7 +179,7 @@ fun StudyTimerScreen(
                 Surface(
                     onClick = { isRunning = false },
                     shape = CircleShape,
-                    color = Color(0xFFFA7373), // Coral pink/red
+                    color = softBlue,
                     modifier = Modifier.size(64.dp)
                 ) {
                     Box(
@@ -184,7 +189,7 @@ fun StudyTimerScreen(
                         Icon(
                             imageVector = Icons.Filled.Stop,
                             contentDescription = "Stop",
-                            tint = darkColor,
+                            tint = darkEspresso,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -196,7 +201,8 @@ fun StudyTimerScreen(
             // Information Card
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = creamCardColor,
+                color = Color.White,
+                border = BorderStroke(1.dp, cardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -205,16 +211,16 @@ fun StudyTimerScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Schedule,
+                        imageVector = Icons.Outlined.Info,
                         contentDescription = null,
-                        tint = darkColor,
-                        modifier = Modifier.size(22.dp)
+                        tint = darkEspresso,
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = "Paused time isn't counted. Stopping saves the session with subject, date and duration.",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Color(0xFF383428),
+                        color = darkEspresso.copy(alpha = 0.8f),
                         lineHeight = 16.sp
                     )
                 }
@@ -234,12 +240,13 @@ fun StudyTimerScreen(
 private fun ModeSelector(
     selectedMode: Int,
     onModeSelected: (Int) -> Unit,
-    creamColor: Color,
-    darkColor: Color
+    darkColor: Color,
+    borderColor: Color
 ) {
     Surface(
         shape = CircleShape,
-        color = creamColor,
+        color = Color.White,
+        border = BorderStroke(1.dp, borderColor),
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
@@ -293,24 +300,35 @@ private fun ModeSelector(
 private fun SubjectTag(
     text: String,
     isSelected: Boolean,
+    isAddTag: Boolean,
     onClick: () -> Unit,
-    creamColor: Color,
-    darkColor: Color
+    darkColor: Color,
+    yellowColor: Color,
+    borderColor: Color
 ) {
-    Box(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(if (isSelected) darkColor else creamColor)
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
+    val bgColor = when {
+        isSelected -> darkColor
+        isAddTag -> yellowColor
+        else -> Color.White
+    }
+
+    Surface(
+        shape = CircleShape,
+        color = bgColor,
+        border = if (!isSelected && !isAddTag) BorderStroke(1.dp, borderColor) else null,
+        modifier = Modifier.clickable { onClick() }
     ) {
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (isSelected) Color.White else darkColor
-        )
+        Box(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (isSelected) Color.White else darkColor
+            )
+        }
     }
 }
 
@@ -319,18 +337,18 @@ private fun TimerDisplayCircle(
     timeText: String,
     subjectName: String,
     isRunning: Boolean,
-    creamColor: Color,
+    fillColor: Color,
     darkColor: Color
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(270.dp)
+        modifier = Modifier.size(260.dp)
     ) {
-        // Cream Background Circle
+        // Inner Soft Yellow Fill Circle
         Surface(
             shape = CircleShape,
-            color = creamColor,
-            modifier = Modifier.size(240.dp)
+            color = fillColor,
+            modifier = Modifier.size(230.dp)
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -340,8 +358,8 @@ private fun TimerDisplayCircle(
                 Text(
                     text = if (isRunning) "Running" else "Paused",
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color(0xFF757062)
+                    fontWeight = FontWeight.Bold,
+                    color = darkColor.copy(alpha = 0.8f)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -353,22 +371,22 @@ private fun TimerDisplayCircle(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = subjectName,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = darkColor
+                    color = darkColor.copy(alpha = 0.8f)
                 )
             }
         }
 
-        // Circular Outer Arc Progress Ring (Black thick ring along top-right)
-        Canvas(modifier = Modifier.size(254.dp)) {
+        // Circular Outer Dark Espresso Progress Ring
+        Canvas(modifier = Modifier.size(244.dp)) {
             val strokeWidth = 14.dp.toPx()
             drawArc(
                 color = darkColor,
                 startAngle = -90f,
-                sweepAngle = 140f,
+                sweepAngle = 360f,
                 useCenter = false,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                style = Stroke(width = strokeWidth)
             )
         }
     }
@@ -391,7 +409,7 @@ private fun TimerFloatingBottomNavigation(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Home tab (Unselected)
+            // Home tab
             IconButton(onClick = { /* Home */ }) {
                 Icon(
                     imageVector = Icons.Outlined.Home,
@@ -401,18 +419,18 @@ private fun TimerFloatingBottomNavigation(
                 )
             }
 
-            // Selected Timer tab (Lavender circle background)
+            // Selected Timer tab (Light blue circle background)
             Box(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFDDD6FE)),
+                    .background(Color(0xFFCBE3EF)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = "Timer",
-                    tint = Color(0xFF1C1B1F),
+                    tint = Color(0xFF382C2A),
                     modifier = Modifier.size(22.dp)
                 )
             }
