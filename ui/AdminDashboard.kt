@@ -4,7 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,326 +22,442 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+// ---------- Colors matching new UI ----------
+private val CreamBg = Color(0xFFFAF7F2)
+private val DarkEspresso = Color(0xFF382C2A)
+private val SoftYellow = Color(0xFFFFEEA9)
+private val SoftBlue = Color(0xFFCBE3EF)
+private val TextDark = Color(0xFF382C2A)
+private val TextGrey = Color(0xFF7A736E)
+private val CardBorder = Color(0xFFEFE8DD)
 
 class AdminDashboardActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            DashboardBody()
+            MaterialTheme {
+                AdminDashboardScreen()
+            }
         }
     }
 }
 
-// --- Colors used in the design ---
-val YellowBg = Color(0xFFFFF59D)
-val LightYellow = Color(0xFFFFF9C4)
-val DarkText = Color(0xFF1F1F1F)
-val LightText = Color(0xFF757575)
-val PinkBg = Color(0xFFFCE4EC)
-val LightGreyBg = Color(0xFFF5F5F5)
-val YellowIcon = Color(0xFFFFD54F)
-
 @Composable
-fun DashboardBody() {
+fun AdminDashboardScreen() {
     Scaffold(
-        containerColor = Color.White,
-        bottomBar = { BottomNavigationBar() }
-    ) { paddingValues ->
+        containerColor = CreamBg,
+        bottomBar = { AdminBottomBar() }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 20.dp)
+                .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(Modifier.height(16.dp))
+            Header()
+            Spacer(Modifier.height(16.dp))
+            HeroCard()
+            Spacer(Modifier.height(24.dp))
 
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("ADMIN", fontSize = 10.sp, color = LightText, fontWeight = FontWeight.Bold)
-                    Text("Dashboard", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = DarkText)
-                }
-                // Notification Icon Placeholder
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("🔔", fontSize = 20.sp)
-                }
-            }
+            SectionLabel("MANAGE")
+            Spacer(Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Yellow Stats Card
-            Card(
-                colors = CardDefaults.cardColors(containerColor = YellowBg),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Total study hours on LockIn", fontSize = 12.sp, color = DarkText)
-                        Text("• 99.9% Uptime • Optimal", fontSize = 10.sp, color = DarkText, fontWeight = FontWeight.Bold)
-                    }
-                    Text("550h", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = DarkText)
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        // Inner Card 1
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = LightYellow),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f).height(80.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxSize().padding(12.dp),
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text("28", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DarkText)
-                                Text("Total registered users", fontSize = 10.sp, color = LightText)
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        // Inner Card 2
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = LightYellow),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f).height(80.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxSize().padding(12.dp),
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text("12", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DarkText)
-                                Text("Active today", fontSize = 10.sp, color = LightText)
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Manage Section
-            Text("MANAGE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = LightText)
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Grid Layout (using Rows)
-            Row(modifier = Modifier.fillMaxWidth()) {
-                DashboardGridItem(
-                    modifier = Modifier.weight(1f),
-                    icon = "👥",
-                    iconBg = PinkBg,
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ManageCard(
                     title = "Users",
-                    subtitle = "View, block, delete"
+                    subtitle = "View, block, delete",
+                    icon = Icons.Outlined.Group,
+                    iconBg = SoftBlue,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.width(16.dp))
-                DashboardGridItem(
-                    modifier = Modifier.weight(1f),
-                    icon = "📊",
-                    iconBg = LightYellow,
+                ManageCard(
                     title = "Study Activity",
-                    subtitle = "Hours & engagement"
+                    subtitle = "Hours & engagement",
+                    icon = Icons.Outlined.BarChart,
+                    iconBg = SoftYellow,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                DashboardGridItem(
-                    modifier = Modifier.weight(1f),
-                    icon = "⚙️",
-                    iconBg = LightGreyBg,
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                ManageCard(
                     title = "Content & Music",
-                    subtitle = "Subjects, music, resources"
+                    subtitle = "Subjects, music, resources",
+                    icon = Icons.Outlined.Widgets,
+                    iconBg = SoftYellow,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.width(16.dp))
-                DashboardGridItem(
-                    modifier = Modifier.weight(1f),
-                    icon = "🔔",
-                    iconBg = PinkBg,
+                ManageCard(
                     title = "Motivation & Alerts",
-                    subtitle = "Messages & notifications"
+                    subtitle = "Messages & notifications",
+                    icon = Icons.AutoMirrored.Outlined.Chat,
+                    iconBg = SoftBlue,
+                    modifier = Modifier.weight(1f)
                 )
             }
+            Spacer(Modifier.height(14.dp))
+            ReportsCard()
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Reports & Analytics Wide Card
-            Card(
-                colors = CardDefaults.cardColors(containerColor = LightGreyBg),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().height(80.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(YellowIcon),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("📈", fontSize = 20.sp)
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Reports & Analytics", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = DarkText)
-                        Text("DAU/WAU & activity reports", fontSize = 11.sp, color = LightText)
-                    }
-                    Text(">", fontSize = 18.sp, color = LightText)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Recent Activity Section
+            Spacer(Modifier.height(24.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("RECENT ACTIVITY", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = LightText)
-                Text("See all", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = DarkText)
+                SectionLabel("RECENT ACTIVITY")
+                Text("See all", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
             }
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, LightGreyBg),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    // Activity Item 1
-                    Row(verticalAlignment = Alignment.Top) {
-                        Box(
-                            modifier = Modifier.size(8.dp).clip(CircleShape).background(YellowIcon).padding(top = 4.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text("New user registered", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DarkText)
-                            Text("Aarav S. • 5 min ago", fontSize = 11.sp, color = LightText)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    androidx.compose.material3.HorizontalDivider(color = LightGreyBg)
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Activity Item 2
-                    Row(verticalAlignment = Alignment.Top) {
-                        Box(
-                            modifier = Modifier.size(8.dp).clip(CircleShape).background(PinkBg).padding(top = 4.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text("Subject updated", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DarkText)
-                            Text("Mathematics • 18 min ago", fontSize = 11.sp, color = LightText)
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(Modifier.height(10.dp))
+            RecentActivityCard()
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-fun DashboardGridItem(
-    modifier: Modifier = Modifier,
-    icon: String,
-    iconBg: Color,
-    title: String,
-    subtitle: String
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = androidx.compose.foundation.BorderStroke(1.dp, LightGreyBg),
-        shape = RoundedCornerShape(16.dp),
-        modifier = modifier.height(120.dp)
+private fun Header() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Box(
-                modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(icon, fontSize = 16.sp)
+        Column {
+            Text("ADMIN", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextGrey)
+            Text("Dashboard", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        }
+        Surface(
+            shape = CircleShape,
+            color = Color.White,
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .size(44.dp)
+                .clickable { }
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    imageVector = Icons.Outlined.Notifications,
+                    contentDescription = "Notifications",
+                    tint = TextDark,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DarkText)
-            Text(subtitle, fontSize = 10.sp, color = LightText, lineHeight = 12.sp)
         }
     }
 }
 
 @Composable
-fun BottomNavigationBar() {
-    Card(
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        modifier = Modifier.fillMaxWidth()
+private fun HeroCard() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(SoftYellow)
+            .padding(18.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NavItem("🏠", "Home", isSelected = true)
-            NavItem("👥", "Users", isSelected = false)
-            NavItem("⚙️", "Content", isSelected = false)
-            NavItem("🔔", "Alerts", isSelected = false)
+            Text(
+                "Total study hours on LockIn",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = TextDark
+            )
+            Surface(
+                shape = CircleShape,
+                color = Color.White,
+                modifier = Modifier.padding(vertical = 2.dp)
+            ) {
+                Text(
+                    "99.8% Uptime · Optimal",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextDark,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+        Text(
+            "550h",
+            fontSize = 38.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextDark,
+            modifier = Modifier.padding(vertical = 10.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatBox("28", "Total registered users", Modifier.weight(1f))
+            StatBox("12", "Active today", Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-fun NavItem(icon: String, label: String, isSelected: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun StatBox(number: String, label: String, modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp)
+        ) {
+            Text(number, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TextDark)
+            Spacer(Modifier.height(2.dp))
+            Text(label, fontSize = 11.sp, color = TextGrey, lineHeight = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextGrey)
+}
+
+@Composable
+private fun ManageCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconBg: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .height(130.dp)
+            .clickable { },
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(iconBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = TextDark, modifier = Modifier.size(20.dp))
+            }
+            Column {
+                Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Spacer(Modifier.height(2.dp))
+                Text(subtitle, fontSize = 11.sp, color = TextGrey, lineHeight = 14.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportsCard() {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { },
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(SoftYellow),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ShowChart,
+                    contentDescription = null,
+                    tint = TextDark,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Reports & Analytics", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                Spacer(Modifier.height(2.dp))
+                Text("DAU/WAU & activity reports", fontSize = 11.sp, color = TextGrey)
+            }
+            Icon(
+                Icons.AutoMirrored.Outlined.ArrowForwardIos,
+                contentDescription = null,
+                tint = TextDark,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecentActivityCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, CardBorder)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            ActivityRow("New user registered", "Aarav S. · 5 min ago", SoftYellow)
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = CardBorder)
+            Spacer(Modifier.height(10.dp))
+            ActivityRow("Subject updated", "Mathematics · 18 min ago", SoftBlue)
+        }
+    }
+}
+
+@Composable
+private fun ActivityRow(title: String, subtitle: String, dotColor: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (isSelected) YellowBg else Color.Transparent),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(icon, fontSize = 18.sp)
-        }
-        Text(
-            label,
-            fontSize = 10.sp,
-            color = if (isSelected) DarkText else LightText,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                .size(10.dp)
+                .clip(CircleShape)
+                .background(dotColor)
         )
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextDark)
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, fontSize = 11.sp, color = TextGrey)
+        }
+    }
+}
+
+@Composable
+private fun AdminBottomBar() {
+    Surface(
+        shape = CircleShape,
+        color = DarkEspresso,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Selected Home Pill
+            Surface(
+                shape = CircleShape,
+                color = SoftYellow
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Home,
+                        contentDescription = "Home",
+                        tint = TextDark,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Home", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                }
+            }
+
+            // Users Tab
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Group,
+                    contentDescription = "Users",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Users", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
+            }
+
+            // Content Tab
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Widgets,
+                    contentDescription = "Content",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Content", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
+            }
+
+            // Alerts Tab
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Notifications,
+                    contentDescription = "Alerts",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Alerts", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White)
+            }
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun DashboardPreview() {
-    DashboardBody()
+fun AdminDashboardPreview() {
+    MaterialTheme {
+        AdminDashboardScreen()
+    }
 }
