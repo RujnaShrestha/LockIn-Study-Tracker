@@ -44,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -68,8 +67,10 @@ class PomodoroActivity : ComponentActivity() {
 fun PomodoroScreen(
     modifier: Modifier = Modifier
 ) {
-    val lavenderBackgroundColor = Color(0xFFDDD6FE)
-    val darkColor = Color(0xFF141414)
+    val creamBackgroundColor = Color(0xFFFAF7F2)
+    val darkEspresso = Color(0xFF382C2A)
+    val softYellow = Color(0xFFFFEEA9)
+    val softBlue = Color(0xFFCBE3EF)
 
     var selectedMode by remember { mutableIntStateOf(1) } // 0: Study timer, 1: Pomodoro
     var studyMinutes by remember { mutableIntStateOf(25) }
@@ -80,7 +81,7 @@ fun PomodoroScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(lavenderBackgroundColor)
+            .background(creamBackgroundColor)
     ) {
         Column(
             modifier = Modifier
@@ -96,7 +97,7 @@ fun PomodoroScreen(
                 text = "Study Timer",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = darkColor,
+                color = darkEspresso,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
@@ -106,29 +107,30 @@ fun PomodoroScreen(
             PomodoroModeSelector(
                 selectedMode = selectedMode,
                 onModeSelected = { selectedMode = it },
-                darkColor = darkColor
+                darkColor = darkEspresso
             )
 
             // Round Badge (Focus · Round 2 of 4)
             Surface(
                 shape = CircleShape,
-                color = Color.White,
+                color = softYellow,
                 modifier = Modifier.padding(vertical = 2.dp)
             ) {
                 Text(
                     text = "Focus · Round 2 of 4",
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = darkColor,
+                    fontWeight = FontWeight.Bold,
+                    color = darkEspresso,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
             }
 
-            // Main Circular Timer Display
+            // Main Circular Timer Display (Light Blue fill, Dark ring)
             PomodoroTimerCircle(
                 timeText = "15:00",
                 subtitleText = "until break",
-                darkColor = darkColor
+                darkColor = darkEspresso,
+                fillColor = softBlue
             )
 
             // Custom Intervals Card
@@ -145,37 +147,37 @@ fun PomodoroScreen(
                         text = "Custom intervals",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = darkColor
+                        color = darkEspresso
                     )
 
                     // Interval Row 1: Study
                     IntervalSettingRow(
-                        badgeColor = Color(0xFFFFC72C), // Yellow
+                        badgeColor = softYellow,
                         label = "Study",
                         minutes = studyMinutes,
                         onDecrement = { if (studyMinutes > 1) studyMinutes-- },
                         onIncrement = { studyMinutes++ },
-                        darkColor = darkColor
+                        darkColor = darkEspresso
                     )
 
                     // Interval Row 2: Short break
                     IntervalSettingRow(
-                        badgeColor = Color(0xFF76D7C4), // Teal/Mint
+                        badgeColor = softBlue,
                         label = "Short break",
                         minutes = shortBreakMinutes,
                         onDecrement = { if (shortBreakMinutes > 1) shortBreakMinutes-- },
                         onIncrement = { shortBreakMinutes++ },
-                        darkColor = darkColor
+                        darkColor = darkEspresso
                     )
 
                     // Interval Row 3: Long break
                     IntervalSettingRow(
-                        badgeColor = Color(0xFFFF9EAA), // Soft Pink
+                        badgeColor = darkEspresso,
                         label = "Long break",
                         minutes = longBreakMinutes,
                         onDecrement = { if (longBreakMinutes > 1) longBreakMinutes-- },
                         onIncrement = { longBreakMinutes++ },
-                        darkColor = darkColor
+                        darkColor = darkEspresso
                     )
                 }
             }
@@ -184,7 +186,7 @@ fun PomodoroScreen(
             Surface(
                 onClick = { isPaused = !isPaused },
                 shape = CircleShape,
-                color = darkColor,
+                color = darkEspresso,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
@@ -282,16 +284,17 @@ private fun PomodoroModeSelector(
 private fun PomodoroTimerCircle(
     timeText: String,
     subtitleText: String,
-    darkColor: Color
+    darkColor: Color,
+    fillColor: Color
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(260.dp)
     ) {
-        // Inner White Background Circle
+        // Inner Light Blue Fill Circle
         Surface(
             shape = CircleShape,
-            color = Color.White,
+            color = fillColor,
             modifier = Modifier.size(230.dp)
         ) {
             Column(
@@ -310,29 +313,20 @@ private fun PomodoroTimerCircle(
                     text = subtitleText,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF79747E)
+                    color = darkColor.copy(alpha = 0.7f)
                 )
             }
         }
 
-        // Circular Outer Arc Progress Ring (Black arc around top & right)
+        // Circular Outer Dark Espresso Progress Ring
         Canvas(modifier = Modifier.size(244.dp)) {
             val strokeWidth = 14.dp.toPx()
-            // Track arc
             drawArc(
-                color = Color.White.copy(alpha = 0.5f),
-                startAngle = 0f,
+                color = darkColor,
+                startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
                 style = Stroke(width = strokeWidth)
-            )
-            // Progress arc
-            drawArc(
-                color = darkColor,
-                startAngle = -45f,
-                sweepAngle = 220f,
-                useCenter = false,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
         }
     }
@@ -381,7 +375,7 @@ private fun IntervalSettingRow(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFF0EFF5))
+                    .background(Color(0xFFEFE8DD))
                     .clickable { onDecrement() },
                 contentAlignment = Alignment.Center
             ) {
@@ -397,7 +391,7 @@ private fun IntervalSettingRow(
             Text(
                 text = "$minutes min",
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = darkColor
             )
 
@@ -448,18 +442,18 @@ private fun PomodoroFloatingBottomNavigation(
                 )
             }
 
-            // Selected Timer tab
+            // Selected Timer tab (Light blue circle background)
             Box(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFDDD6FE)),
+                    .background(Color(0xFFCBE3EF)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = "Timer",
-                    tint = Color(0xFF1C1B1F),
+                    tint = Color(0xFF382C2A),
                     modifier = Modifier.size(22.dp)
                 )
             }
