@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +26,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.lockin_safalta.ui.theme.LockBeige
+import com.example.lockin_safalta.ui.theme.LockBg
+import com.example.lockin_safalta.ui.theme.LockBlue
+import com.example.lockin_safalta.ui.theme.LockBorder
+import com.example.lockin_safalta.ui.theme.LockBrown
+import com.example.lockin_safalta.ui.theme.LockInk
+import com.example.lockin_safalta.ui.theme.LockMuted
+import com.example.lockin_safalta.ui.theme.LockPink
+import com.example.lockin_safalta.ui.theme.LockRed
+import com.example.lockin_safalta.ui.theme.LockYellow
+import com.example.lockin_safalta.ui.theme.LockinsafaltaTheme
 import kotlinx.coroutines.launch
 
 data class AdminUser(
@@ -38,17 +48,20 @@ data class AdminUser(
     val blocked: Boolean = false
 )
 
-private val Bg = Color(0xFFF4F5FD)
-private val Yellow = Color(0xFFF7DD5C)
-private val ActiveBg = Color(0xFFFBF0A8)
-private val BlockedBg = Color(0xFFFFD6DD)
-private val BlockedText = Color(0xFFC62840)
+
+private val Bg = LockBg
+private val Brown = LockInk
+private val Bar = LockBrown
+private val BrownSoft = LockMuted
+private val Yellow = LockYellow
+private val BlueTint = LockBlue
+private val BeigeTint = LockBeige
+private val BlockedBg = LockPink
+private val BlockedText = LockRed
+private val Border = LockBorder
 
 private fun sampleUsers(): List<AdminUser> {
-    val colors = listOf(
-        Color(0xFFF7DD5C), Color(0xFFFFD6DD), Color(0xFFE5E5EA),
-        Color(0xFFFBF0A8), Color(0xFFD9C64A)
-    )
+    val colors = listOf(Yellow, BlueTint, BeigeTint, BlueTint, Yellow)
     val names = listOf(
         "Aarav S.", "Sita K.", "Ravi T.", "Mina P.", "Bikash G.",
         "Anita R.", "Suman L.", "Pooja M.", "Dipesh N.", "Kriti B.",
@@ -75,13 +88,12 @@ class AdminUserActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            LockinsafaltaTheme {
                 AdminUsersScreen()
             }
         }
     }
 }
-
 
 private const val PAGE_SIZE = 5
 
@@ -117,7 +129,12 @@ fun AdminUsersScreen() {
 
     Scaffold(
         containerColor = Bg,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        contentColor = Brown,
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(data, containerColor = Bar, contentColor = Color.White)
+            }
+        },
         bottomBar = {
             AdminBottomBar(selectedTab) { index ->
                 selectedTab = index
@@ -135,8 +152,9 @@ fun AdminUsersScreen() {
         Column(
             modifier = Modifier
                 .padding(padding)
+                .statusBarsPadding()
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 20.dp)
         ) {
             Spacer(Modifier.height(12.dp))
             Row(
@@ -145,22 +163,21 @@ fun AdminUsersScreen() {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("ADMIN", fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.Medium)
-                    Text("Users", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("ADMIN", fontSize = 11.sp, color = BrownSoft, fontWeight = FontWeight.SemiBold)
+                    Text("Users", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Brown)
                 }
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = BlockedBg,
+                    color = Yellow,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
-                    Row(
+                    Text(
+                        "12 active today",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(BlockedText))
-                        Spacer(Modifier.width(6.dp))
-                        Text("12 active today", fontSize = 12.sp, color = BlockedText, fontWeight = FontWeight.Medium)
-                    }
+                        fontSize = 11.sp,
+                        color = Brown,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
 
@@ -170,12 +187,12 @@ fun AdminUsersScreen() {
                 value = query,
                 onValueChange = { query = it; page = 0 },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search by name or email", color = Color.DarkGray) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search") },
+                placeholder = { Text("Search by name or email", color = BrownSoft) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = Brown) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { query = ""; page = 0 }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear")
+                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = Brown)
                         }
                     }
                 },
@@ -184,8 +201,11 @@ fun AdminUsersScreen() {
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
-                    unfocusedBorderColor = Color.Black,
-                    focusedBorderColor = Color.Black
+                    unfocusedBorderColor = Border,
+                    focusedBorderColor = Bar,
+                    focusedTextColor = Brown,
+                    unfocusedTextColor = Brown,
+                    cursorColor = Brown
                 )
             )
 
@@ -201,13 +221,13 @@ fun AdminUsersScreen() {
 
             Surface(
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFDDDDDD))
+                border = BorderStroke(1.dp, Border)
             ) {
                 if (pageItems.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No users found", color = Color.Gray)
+                        Text("No users found", color = BrownSoft)
                     }
                 } else {
                     LazyColumn {
@@ -235,7 +255,7 @@ fun AdminUsersScreen() {
                                     }
                                 }
                             )
-                            HorizontalDivider(color = Color(0xFFE5E5E5))
+                            HorizontalDivider(color = Border)
                         }
                     }
                 }
@@ -248,15 +268,20 @@ fun AdminUsersScreen() {
             ) {
                 Text(
                     "Page ${page + 1} of $totalPages",
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable(enabled = page > 0) { page-- },
-                    color = if (page > 0) Color.Black else Color.Gray
+                    color = if (page > 0) Brown else BrownSoft
                 )
                 TextButton(
                     onClick = { if (page < totalPages - 1) page++ },
-                    enabled = page < totalPages - 1
+                    enabled = page < totalPages - 1,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Brown,
+                        disabledContentColor = BrownSoft
+                    )
                 ) {
-                    Text("Next", fontWeight = FontWeight.Bold)
+                    Text("Next", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Icon(Icons.Default.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
             }
@@ -264,21 +289,20 @@ fun AdminUsersScreen() {
     }
 }
 
-
 @Composable
 private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (selected) Color.Black else Color.White,
-        border = if (selected) null else BorderStroke(1.dp, Color.Gray),
+        color = if (selected) Bar else Color.White,
+        border = if (selected) null else BorderStroke(1.dp, Border),
         modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onClick() }
     ) {
         Text(
             label,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            color = if (selected) Color.White else Color.Black,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium
+            color = if (selected) Color.White else Brown,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
@@ -288,7 +312,7 @@ private fun UserRow(user: AdminUser, onToggleBlock: () -> Unit, onDelete: () -> 
     var menuOpen by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -298,35 +322,35 @@ private fun UserRow(user: AdminUser, onToggleBlock: () -> Unit, onDelete: () -> 
             Text(
                 user.name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase(),
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
+                fontSize = 12.sp,
+                color = Brown
             )
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(user.name, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text("${user.email} · ${user.hours}h", fontSize = 11.sp, color = Color.Gray)
+            Text(user.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Brown)
+            Text("${user.email} · ${user.hours}h", fontSize = 11.sp, color = BrownSoft)
         }
 
-        val bg = if (user.blocked) BlockedBg else ActiveBg
-        val fg = if (user.blocked) BlockedText else Color(0xFF5A4B00)
+        val bg = if (user.blocked) BlockedBg else Yellow
+        val fg = if (user.blocked) BlockedText else Brown
         Surface(shape = RoundedCornerShape(50), color = bg) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(5.dp).clip(CircleShape).background(fg))
-                Spacer(Modifier.width(4.dp))
-                Text(if (user.blocked) "Blocked" else "Active", fontSize = 10.sp, color = fg, fontWeight = FontWeight.Medium)
-            }
+            Text(
+                if (user.blocked) "Blocked" else "Active",
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                fontSize = 10.sp,
+                color = fg,
+                fontWeight = FontWeight.Bold
+            )
         }
 
         Box {
             IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                Icon(Icons.Default.MoreVert, contentDescription = "More options", tint = BrownSoft)
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text(if (user.blocked) "Unblock" else "Block") },
+                    text = { Text(if (user.blocked) "Unblock" else "Block", color = Brown) },
                     onClick = { menuOpen = false; onToggleBlock() }
                 )
                 DropdownMenuItem(
@@ -343,23 +367,55 @@ private fun AdminBottomBar(selected: Int, onSelect: (Int) -> Unit) {
     data class Item(val label: String, val icon: ImageVector)
     val items = listOf(
         Item("Home", Icons.Outlined.Home),
-        Item("Users", Icons.Filled.People),
+        Item("Users", Icons.Outlined.People),
         Item("Content", Icons.Outlined.Layers),
         Item("Alerts", Icons.Outlined.Notifications)
     )
-    NavigationBar(containerColor = Color.White) {
-        items.forEachIndexed { index, item ->
-            NavigationBarItem(
-                selected = selected == index,
-                onClick = { onSelect(index) },
-                icon = { Icon(item.icon, contentDescription = item.label) },
-                label = { Text(item.label, fontSize = 11.sp) },
-                colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = Yellow,
-                    selectedIconColor = Color.Black,
-                    selectedTextColor = Color.Black
-                )
-            )
+
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = Bar,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, item ->
+                    val isSelected = selected == index
+                    val tint = if (isSelected) Brown else Color.White
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isSelected) Yellow else Color.Transparent)
+                            .clickable { onSelect(index) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            item.icon,
+                            contentDescription = item.label,
+                            tint = tint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            item.label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tint
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -367,5 +423,5 @@ private fun AdminBottomBar(selected: Int, onSelect: (Int) -> Unit) {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun AdminUsersPreview() {
-    MaterialTheme { AdminUsersScreen() }
+    LockinsafaltaTheme { AdminUsersScreen() }
 }
