@@ -40,10 +40,29 @@ class UserRepoImpl : UserRepo {
     override fun login(
         email: String,
         password: String,
-        onResult: (Boolean, String) -> Unit
+        onResult: (Boolean, String, String?) -> Unit
     ) {
         auth.signInWithEmailAndPassword(email, password)
-            .addOnSuccessListener { onResult(true, "Login Successful") }
-            .addOnFailureListener { onResult(false, it.message ?: "Login Failed") }
+            .addOnSuccessListener { result ->
+                val uid = result.user?.uid
+                if (uid == null) {
+                    onResult(false, "Login Failed", null)
+                    return@addOnSuccessListener
+                }
+                FirebaseDatabase.getInstance().getReference("users")
+                    .child(uid)
+                    .child("role")
+                    .get()
+                    .addOnSuccessListener { snap ->
+                        val role = snap.getValue(String::class.java) ?: "user"
+                        onResult(true, "Login Successful", role)
+                    }
+                    .addOnFailureListener {
+                        onResult(false, it.message ?: "Could not load role", null)
+                    }
+            }
+            .addOnFailureListener {
+                onResult(false, it.message ?: "Login Failed", null)
+            }
     }
 }
