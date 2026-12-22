@@ -10,9 +10,7 @@ interface UserRepo {
         onResult: (Boolean, String) -> Unit
     )
 
-    fun login(
-        email: String,
-        password: String,
-        onResult: (Boolean, String) -> Unit
-    )
-}
+
+
+
+fun login(email: String, password: String, onResult: (Boolean, String, String?) -> Unit)}
