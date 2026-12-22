@@ -1,0 +1,36 @@
+package com.example.lockin_safalta
+
+import android.content.Context
+import com.google.firebase.auth.FirebaseAuth
+
+object SessionManager {
+    private const val PREFS = "lockin_session"
+    private const val KEY_ADMIN = "is_admin"
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+
+    fun setAdminLoggedIn(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ADMIN, value).apply()
+    }
+
+    fun isAdminLoggedIn(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ADMIN, false)
+
+
+    fun isUserLoggedIn(): Boolean =
+        FirebaseAuth.getInstance().currentUser != null
+
+
+    fun homeScreen(context: Context): Class<*>? = when {
+        isAdminLoggedIn(context) -> AdminDashboardActivity::class.java
+        isUserLoggedIn() -> MotivationAndFocusPage::class.java // temporary until the student dashboard exists
+        else -> null
+    }
+
+    fun logout(context: Context) {
+        FirebaseAuth.getInstance().signOut()
+        setAdminLoggedIn(context, false)
+    }
+}
