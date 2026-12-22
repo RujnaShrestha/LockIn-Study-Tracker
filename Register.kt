@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +27,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -55,14 +56,16 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.lockin_safalta.ui.theme.LockBg
+import com.example.lockin_safalta.ui.theme.LockBorder
+import com.example.lockin_safalta.ui.theme.LockBrown
+import com.example.lockin_safalta.ui.theme.LockInk
+import com.example.lockin_safalta.ui.theme.LockMuted
 import com.example.lockin_safalta.ui.theme.LockinsafaltaTheme
 import com.example.lockin_safalta.viewmodel.UserViewModel
 
-private val CreamBackground = Color(0xFFFBF3E0)
-private val FieldBorder = Color(0xFFE8E0CC)
-private val HintGray = Color(0xFF6B6B76)
-private val Ink = Color(0xFF111111)
-private val ErrorCoral = Color(0xFFF2706B)
+
+private val ErrorRed = Color(0xFFB3261E)
 
 class RegisterPage : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,65 +98,56 @@ fun RegisterScreen(
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var isAdmin by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
 
     val userViewModel = remember { lazy { UserViewModel() } }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreamBackground)
+            .background(LockBg)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
+
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
                 .background(Color.White)
+                .border(1.dp, LockBorder, CircleShape)
                 .clickable { onBack() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                imageVector = Icons.Filled.ChevronLeft,
                 contentDescription = "Back",
-                tint = Ink,
-                modifier = Modifier.size(18.dp)
+                tint = LockInk,
+                modifier = Modifier.size(22.dp)
             )
         }
 
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "Create your\naccount",
-            fontSize = 30.sp,
-            lineHeight = 34.sp,
+            text = "Create your account",
+            fontSize = 26.sp,
+            lineHeight = 30.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Ink
+            color = LockInk
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = "Valid name, email and password are required.",
-            fontSize = 13.sp,
-            color = HintGray
+            fontSize = 12.sp,
+            color = LockMuted
         )
 
-        Spacer(Modifier.height(16.dp))
-
-
-        RoleToggle(
-            isAdmin = isAdmin,
-            onRoleChange = {
-                isAdmin = it
-                errorMessage = null
-            }
-        )
-
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
 
         LabeledField(
             label = "Full name",
@@ -163,7 +157,7 @@ fun RegisterScreen(
                 errorMessage = null
             },
             placeholder = "Alex Rivera",
-            icon = Icons.Filled.Person
+            icon = Icons.Outlined.Person
         )
 
         Spacer(Modifier.height(14.dp))
@@ -176,7 +170,7 @@ fun RegisterScreen(
                 errorMessage = null
             },
             placeholder = "alex@university.edu",
-            icon = Icons.Filled.Email,
+            icon = Icons.Outlined.Email,
             keyboardType = KeyboardType.Email
         )
 
@@ -190,7 +184,7 @@ fun RegisterScreen(
                 errorMessage = null
             },
             placeholder = "••••••••",
-            icon = Icons.Filled.Lock,
+            icon = Icons.Outlined.Lock,
             keyboardType = KeyboardType.Password,
             isPassword = true
         )
@@ -201,7 +195,7 @@ fun RegisterScreen(
                 text = message,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = ErrorCoral
+                color = ErrorRed
             )
         }
 
@@ -214,12 +208,15 @@ fun RegisterScreen(
                     fullName.isBlank() -> "Please enter your full name."
                     !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() ->
                         "Please enter a valid email address."
+                    // Admin email is reserved: nobody can register it as a normal user
+                    email.trim().equals(AdminCredentials.EMAIL, ignoreCase = true) ->
+                        "This email is reserved. Please use another email."
                     password.length < 6 -> "Password must be at least 6 characters."
                     else -> null
                 }
                 errorMessage = problem
                 if (problem == null) {
-                    val role = if (isAdmin) "admin" else "user"
+                    val role = "user"
 
                     userViewModel.value.signUp(
                         fullName.trim(),
@@ -243,14 +240,14 @@ fun RegisterScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(50),
+                .height(54.dp),
+            shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Ink,
+                containerColor = LockBrown,
                 contentColor = Color.White
             )
         ) {
-            Text("Sign up", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Sign up", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -259,71 +256,28 @@ fun RegisterScreen(
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
 
-        Text(
-            text = "Already a member? Log in",
+        Row(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .clickable { onLoginClick() },
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = Ink
-        )
+                .clickable { onLoginClick() }
+        ) {
+            Text(
+                text = "Already a member? ",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = LockInk
+            )
+            Text(
+                text = "Log in",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = LockInk
+            )
+        }
 
         Spacer(Modifier.height(8.dp))
-    }
-}
-
-@Composable
-private fun RoleToggle(
-    isAdmin: Boolean,
-    onRoleChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(50))
-            .background(Color.White)
-            .padding(4.dp)
-    ) {
-        RoleOption(
-            text = "User",
-            selected = !isAdmin,
-            modifier = Modifier.weight(1f),
-            onClick = { onRoleChange(false) }
-        )
-        RoleOption(
-            text = "Admin",
-            selected = isAdmin,
-            modifier = Modifier.weight(1f),
-            onClick = { onRoleChange(true) }
-        )
-    }
-}
-
-@Composable
-private fun RoleOption(
-    text: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) Ink else Color.Transparent)
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.White else Ink
-        )
     }
 }
 
@@ -340,9 +294,9 @@ private fun LabeledField(
     Column {
         Text(
             text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            color = Ink
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = LockInk
         )
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
@@ -351,25 +305,27 @@ private fun LabeledField(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
-            placeholder = { Text(placeholder, color = HintGray, fontSize = 14.sp) },
+            placeholder = { Text(placeholder, color = LockMuted, fontSize = 13.sp) },
             leadingIcon = {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = HintGray,
-                    modifier = Modifier.size(20.dp)
+                    tint = LockInk,
+                    modifier = Modifier.size(18.dp)
                 )
             },
             singleLine = true,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(50),
             visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.White,
                 unfocusedContainerColor = Color.White,
-                focusedBorderColor = Ink,
-                unfocusedBorderColor = FieldBorder,
-                cursorColor = Ink
+                focusedBorderColor = LockBrown,
+                unfocusedBorderColor = LockBorder,
+                focusedTextColor = LockInk,
+                unfocusedTextColor = LockInk,
+                cursorColor = LockInk
             )
         )
     }
