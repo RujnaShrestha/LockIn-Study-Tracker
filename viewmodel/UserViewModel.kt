@@ -20,7 +20,7 @@ class UserViewModel : ViewModel() {
     fun login(
         email: String,
         password: String,
-        onResult: (Boolean, String) -> Unit
+        onResult: (Boolean, String, String?) -> Unit
     ) {
         repo.login(email, password, onResult)
     }
