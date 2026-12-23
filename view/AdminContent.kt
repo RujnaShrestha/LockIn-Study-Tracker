@@ -1,4 +1,4 @@
-package com.example.lockin
+package com.example.lockin.view
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -52,6 +52,7 @@ import com.example.lockin.ui.theme.CardBorder
 import com.example.lockin.ui.theme.Chocopie
 import com.example.lockin.ui.theme.CreamLight
 import com.example.lockin.ui.theme.LockInTheme
+import com.example.lockin.R
 
 class AdminContent : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
