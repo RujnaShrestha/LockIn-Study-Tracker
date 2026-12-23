@@ -1,4 +1,4 @@
-package com.example.lockin.ui.theme
+package com.example.lockin_apekshya.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
