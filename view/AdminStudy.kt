@@ -1,4 +1,4 @@
-package com.example.lockin
+package com.example.lockin.view
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.lockin.R
 import androidx.compose.ui.unit.sp
 import com.example.lockin.ui.theme.Blue
 import com.example.lockin.ui.theme.Butter
