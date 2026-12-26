@@ -1,5 +1,10 @@
 package com.example.lockin_apekshya.view
 
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import com.google.firebase.auth.FirebaseAuth
+import com.example.lockin_apekshya.repo.DashboardRepoImpl
+import com.example.lockin_apekshya.viewmodel.DashboardViewModel
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -51,6 +56,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lockin_apekshya.ui.theme.LockInTheme
+import androidx.compose.material.icons.filled.PlayArrow
 
 class StudyTimerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,7 +82,15 @@ fun StudyTimerScreen(
 
     var selectedMode by remember { mutableIntStateOf(0) } // 0: Study timer, 1: Pomodoro
     var selectedSubjectIndex by remember { mutableIntStateOf(0) }
-    var isRunning by remember { mutableStateOf(true) }
+    var isRunning by remember { mutableStateOf(false) }
+    var seconds by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(isRunning) {
+        while (isRunning) {
+            delay(1000)
+            seconds++
+        }
+    }
 
     val subjects = listOf("Calculus", "Biology", "History", "+ Add")
 
@@ -141,7 +155,7 @@ fun StudyTimerScreen(
 
             // Main Circular Timer Display (Soft Yellow Fill, Dark Espresso Outer Ring)
             TimerDisplayCircle(
-                timeText = "00:42:15",
+                timeText = String.format("%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60),
                 subjectName = subjects.getOrNull(selectedSubjectIndex) ?: "Calculus",
                 isRunning = isRunning,
                 fillColor = softYellow,
@@ -167,7 +181,7 @@ fun StudyTimerScreen(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Pause,
+                            imageVector = if (isRunning) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (isRunning) "Pause" else "Resume",
                             tint = Color.White,
                             modifier = Modifier.size(24.dp)
@@ -177,7 +191,15 @@ fun StudyTimerScreen(
 
                 // Stop Button
                 Surface(
-                    onClick = { isRunning = false },
+                    onClick = {
+                        isRunning = false
+                        // Stop saves whole minutes for the logged in user
+                        val uid = FirebaseAuth.getInstance().currentUser?.uid
+                        if (uid != null && seconds >= 60) {
+                            DashboardViewModel(DashboardRepoImpl()).addStudyMinutes(uid, seconds / 60)
+                        }
+                        seconds = 0
+                    },
                     shape = CircleShape,
                     color = softBlue,
                     modifier = Modifier.size(64.dp)
@@ -410,7 +432,10 @@ private fun TimerFloatingBottomNavigation(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Home tab
-            IconButton(onClick = { /* Home */ }) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            IconButton(onClick = {
+                context.startActivity(android.content.Intent(context, DashboardActivity::class.java))
+            }) {
                 Icon(
                     imageVector = Icons.Outlined.Home,
                     contentDescription = "Home",
