@@ -1,5 +1,14 @@
 package com.example.lockin_apekshya.view
 
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import com.google.firebase.auth.FirebaseAuth
+import com.example.lockin_apekshya.model.TaskModel
+import com.example.lockin_apekshya.repo.DashboardRepoImpl
+import com.example.lockin_apekshya.repo.UserRepoImpl
+import com.example.lockin_apekshya.viewmodel.DashboardViewModel
+import com.example.lockin_apekshya.viewmodel.UserViewModel
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -75,6 +84,26 @@ private val BorderGrey = Color(0xFFEFE8DD)
 fun DashboardScreen(
     modifier: Modifier = Modifier
 ) {
+    // previews cannot use Firebase
+    val preview = androidx.compose.ui.platform.LocalInspectionMode.current
+    val uid = if (preview) null else FirebaseAuth.getInstance().currentUser?.uid
+    val viewModel = remember { if (preview) null else DashboardViewModel(DashboardRepoImpl()) }
+    var name by remember { mutableStateOf("Student") }
+    var tasks by remember { mutableStateOf(emptyList<TaskModel>()) }
+    var sessions by remember { mutableStateOf(emptyMap<String, Int>()) }
+
+    LaunchedEffect(uid) {
+        if (uid != null) {
+            UserViewModel(UserRepoImpl()).getUserById(uid) { _, _, user ->
+                if (!user?.firstName.isNullOrBlank()) name = user!!.firstName
+            }
+            viewModel?.getTasks(uid) { tasks = it }
+            viewModel?.getSessions(uid) { sessions = it }
+        }
+    }
+    val minutes = viewModel?.todayMinutes(sessions) ?: 0
+    val streak = viewModel?.streak(sessions) ?: 0
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -89,11 +118,18 @@ fun DashboardScreen(
                 .padding(top = 16.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            HeaderSection()
-            TodayStudyCard()
-            StreakAndTasksRow()
-            TodayTasksCard()
-            StartStudySessionButton()
+            HeaderSection(name)
+            TodayStudyCard(minutes)
+            StreakAndTasksRow(streak, tasks.count { it.done }, tasks.size)
+            TodayTasksCard(
+                tasks = tasks,
+                onAdd = { title -> if (uid != null) viewModel?.addTask(uid, title) },
+                onToggle = { task -> if (uid != null) viewModel?.setDone(uid, task.id, !task.done) }
+            )
+            val context = androidx.compose.ui.platform.LocalContext.current
+            StartStudySessionButton {
+                context.startActivity(android.content.Intent(context, StudyTimerActivity::class.java))
+            }
         }
 
         // Floating Bottom Navigation Bar
@@ -106,7 +142,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun HeaderSection() {
+private fun HeaderSection(name: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -126,7 +162,7 @@ private fun HeaderSection() {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "A",
+                    text = name.take(1).uppercase(),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = DarkEspresso
@@ -135,7 +171,7 @@ private fun HeaderSection() {
 
             Column {
                 Text(
-                    text = "Hello, Alex!",
+                    text = "Hello, $name!",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = DarkEspresso
@@ -199,7 +235,8 @@ private fun HeaderIconButton(
 }
 
 @Composable
-private fun TodayStudyCard() {
+private fun TodayStudyCard(minutes: Int) {
+    val progress = (minutes / 240f).coerceAtMost(1f) // 4 hour goal
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = SoftBlue,
@@ -223,7 +260,7 @@ private fun TodayStudyCard() {
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "2h 40m",
+                        text = "${minutes / 60}h ${minutes % 60}m",
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
                         color = DarkEspresso
@@ -252,13 +289,13 @@ private fun TodayStudyCard() {
                         drawArc(
                             color = DarkEspresso,
                             startAngle = -90f,
-                            sweepAngle = 0.67f * 360f,
+                            sweepAngle = progress * 360f,
                             useCenter = false,
                             style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                         )
                     }
                     Text(
-                        text = "67%",
+                        text = "${(progress * 100).toInt()}%",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = DarkEspresso
@@ -278,7 +315,7 @@ private fun TodayStudyCard() {
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.67f)
+                        .fillMaxWidth(progress)
                         .height(12.dp)
                         .clip(CircleShape)
                         .background(DarkEspresso)
@@ -289,7 +326,7 @@ private fun TodayStudyCard() {
 }
 
 @Composable
-private fun StreakAndTasksRow() {
+private fun StreakAndTasksRow(streak: Int, done: Int, total: Int) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -311,7 +348,7 @@ private fun StreakAndTasksRow() {
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "12 days",
+                    text = if (streak == 1) "1 day" else "$streak days",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = DarkEspresso
@@ -344,7 +381,7 @@ private fun StreakAndTasksRow() {
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "5 / 8",
+                    text = "$done / $total",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = DarkEspresso
@@ -362,7 +399,13 @@ private fun StreakAndTasksRow() {
 }
 
 @Composable
-private fun TodayTasksCard() {
+private fun TodayTasksCard(
+    tasks: List<TaskModel>,
+    onAdd: (String) -> Unit,
+    onToggle: (TaskModel) -> Unit
+) {
+    var newTask by remember { mutableStateOf("") }
+    var showAll by remember { mutableStateOf(false) }
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = Color.White,
@@ -386,35 +429,37 @@ private fun TodayTasksCard() {
                     color = DarkEspresso
                 )
                 Text(
-                    text = "See all",
+                    text = if (showAll) "Show less" else "See all",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextGrey,
-                    modifier = Modifier.clickable { /* See all tasks */ }
+                    modifier = Modifier.clickable { showAll = !showAll }
                 )
             }
 
             // Task List
-            TaskItem(
-                badgeColor = SoftYellow,
-                title = "Finish calculus problem set",
-                subtitle = "Due 6:00 PM",
-                isCompleted = false
+            (if (showAll) tasks else tasks.take(3)).forEach { task ->
+                TaskItem(
+                    badgeColor = if (task.done) DarkEspresso else SoftYellow,
+                    title = task.title,
+                    subtitle = if (task.done) "Done" else "Tap circle when done",
+                    isCompleted = task.done,
+                    onToggle = { onToggle(task) }
+                )
+            }
+            OutlinedTextField(
+                value = newTask,
+                onValueChange = { newTask = it },
+                label = { Text("New task") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
             )
-
-            TaskItem(
-                badgeColor = SoftBlue,
-                title = "Read chapter 7 – Biology",
-                subtitle = "Due tomorrow",
-                isCompleted = false
-            )
-
-            TaskItem(
-                badgeColor = DarkEspresso,
-                title = "Submit lab report",
-                subtitle = "Done",
-                isCompleted = true
-            )
+            TextButton(onClick = {
+                if (newTask.isNotBlank()) {
+                    onAdd(newTask.trim())
+                    newTask = ""
+                }
+            }) { Text("Add task", color = DarkEspresso) }
         }
     }
 }
@@ -424,7 +469,8 @@ private fun TaskItem(
     badgeColor: Color,
     title: String,
     subtitle: String,
-    isCompleted: Boolean
+    isCompleted: Boolean,
+    onToggle: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -436,7 +482,8 @@ private fun TaskItem(
             modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(badgeColor),
+                .background(badgeColor)
+                .clickable { onToggle() },
             contentAlignment = Alignment.Center
         ) {
             if (isCompleted) {
@@ -468,9 +515,9 @@ private fun TaskItem(
 }
 
 @Composable
-private fun StartStudySessionButton() {
+private fun StartStudySessionButton(onStart: () -> Unit) {
     Surface(
-        onClick = { /* Start study session */ },
+        onClick = onStart,
         shape = CircleShape,
         color = DarkEspresso,
         modifier = Modifier
