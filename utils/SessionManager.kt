@@ -1,6 +1,8 @@
-package com.example.lockin_safalta
+package com.example.lockin_safalta.utils
 
 import android.content.Context
+import com.example.lockin_safalta.view.AdminDashboardActivity
+import com.example.lockin_safalta.view.MotivationAndFocusPage
 import com.google.firebase.auth.FirebaseAuth
 
 object SessionManager {
