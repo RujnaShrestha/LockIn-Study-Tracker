@@ -1,4 +1,4 @@
-package com.example.lockin_safalta
+package com.example.lockin_safalta.utils
 
 object AdminCredentials {
     const val EMAIL = "admin@lockin.com"
