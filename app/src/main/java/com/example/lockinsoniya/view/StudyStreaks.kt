@@ -47,6 +47,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lockinsoniya.view.ui.theme.LockInSoniyaTheme
+import android.content.Intent
+import androidx.activity.viewModels
+import com.example.lockinsoniya.viewmodel.StreakViewModel
 
 private val StreakBg = Color(0xFFFBF1DC)
 private val StreakInk = Color(0xFF3B2A2A)
@@ -57,12 +60,28 @@ private val StreakYellow = Color(0xFFFDEFB8)
 private val StreakEmpty = Color(0xFFEBEAE6)
 
 class StudyStreaks : ComponentActivity() {
+    private val viewModel: StreakViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             LockInSoniyaTheme {
-                StudyStreakScreen()
+                StudyStreakScreen(
+                    currentStreak = viewModel.currentStreak,
+                    longestStreak = viewModel.streak.longest,
+                    weekDone = viewModel.weekDone,
+                    onBack = { finish() },
+                    onTabSelected = { index ->
+                        when (index) {
+                            0 -> startActivity(Intent(this, todolist::class.java))
+                            1 -> startActivity(Intent(this, StudyCalendar::class.java))
+                            2 -> startActivity(Intent(this, todolist::class.java))
+                            3 -> {}
+                            4 -> startActivity(Intent(this, StudyStatistics::class.java))
+                        }
+                    }
+                )
             }
         }
     }
