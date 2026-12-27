@@ -1,19 +1,24 @@
 package com.example.lockinkashyabi.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,15 +29,18 @@ import com.example.lockinkashyabi.ui.theme.LockInColors
 data class Track(val title: String, val genre: String, val mood: String)
 
 private val sampleTracks = listOf(
-    Track("Midnight Notes", "Lo-fi", "Calm"),
+    Track("Midnight Notes", "Lo-Fi", "Calm"),
     Track("Rainy Library", "Ambient", "Focus"),
     Track("Gentle Etude", "Classical", "Calm"),
     Track("Deep Work", "Electronic", "Focus"),
-    Track("Slow Sunrise", "Lo-fi", "Chill")
+    Track("Slow Sunrise", "Lo-Fi", "Chill")
 )
 
 @Composable
-fun StudyMusicScreen(onBack: () -> Unit) {
+fun StudyMusicScreen(
+    onBack: () -> Unit,
+    onSelectTab: (Int) -> Unit = {}
+) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
     var playing by remember { mutableStateOf(sampleTracks.first()) }
@@ -40,78 +48,160 @@ fun StudyMusicScreen(onBack: () -> Unit) {
     val favourites = remember { mutableStateListOf<String>() }
 
     val visible = sampleTracks.filter {
-        (filter == "All" || it.genre == filter || it.mood == filter) &&
+        (filter == "All" || it.genre.equals(filter, true) || it.mood.equals(filter, true)) &&
             (query.isBlank() || it.title.contains(query, true) || it.genre.contains(query, true) || it.mood.contains(query, true))
     }
 
     Column(
-        Modifier.fillMaxSize().background(LockInColors.Background).statusBarsPadding().navigationBarsPadding()
+        Modifier
+            .fillMaxSize()
+            .background(LockInColors.Background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
     ) {
         ScreenHeader("Study Music", onBack)
         SearchField(query, { query = it }, "Search songs, genre or mood")
         Spacer(Modifier.height(12.dp))
-        FilterChipRow(listOf("All", "Lo-fi", "Classical", "Calm", "Focus"), filter) { filter = it }
+        FilterChipRow(listOf("All", "Lo-Fi", "Classical", "Calm", "Focus"), filter) { filter = it }
         Spacer(Modifier.height(12.dp))
 
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        // Tracks Card Container matching design in image
+        Card(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 20.dp),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = LockInColors.Card),
+            border = BorderStroke(1.dp, LockInColors.Border),
+            elevation = CardDefaults.cardElevation(0.dp)
         ) {
-            items(visible, key = { it.title }) { track ->
-                LockInCard(Modifier.clickable { playing = track; isPlaying = true }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+            LazyColumn(
+                contentPadding = PaddingValues(vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                itemsIndexed(visible, key = { _, track -> track.title }) { index, track ->
+                    val badgeColor = if (index % 2 == 0) LockInColors.Yellow else LockInColors.Blue
+                    val fav = track.title in favourites
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { playing = track; isPlaying = true }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Box(
-                            Modifier.size(38.dp).background(
-                                if (visible.indexOf(track) % 2 == 0) LockInColors.Yellow else LockInColors.Blue,
-                                CircleShape
-                            ),
+                            Modifier
+                                .size(38.dp)
+                                .background(badgeColor, CircleShape),
                             contentAlignment = Alignment.Center
-                        ) { Icon(Icons.Filled.MusicNote, null, tint = LockInColors.Brown, modifier = Modifier.size(18.dp)) }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(track.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = LockInColors.Brown)
-                            Text("${track.genre} · ${track.mood}", fontSize = 11.sp, color = LockInColors.Muted)
-                        }
-                        val fav = track.title in favourites
-                        IconButton(onClick = { if (fav) favourites.remove(track.title) else favourites.add(track.title) }) {
+                        ) {
                             Icon(
-                                if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                                "Favourite",
-                                tint = if (fav) LockInColors.RedText else LockInColors.Muted
+                                Icons.Filled.MusicNote,
+                                contentDescription = null,
+                                tint = LockInColors.Brown,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                track.title,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = LockInColors.Brown
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                "${track.genre} · ${track.mood}",
+                                fontSize = 11.sp,
+                                color = LockInColors.Muted
+                            )
+                        }
+                        IconButton(onClick = {
+                            if (fav) favourites.remove(track.title) else favourites.add(track.title)
+                        }) {
+                            Icon(
+                                if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = "Favourite",
+                                tint = if (fav) LockInColors.RedText else LockInColors.Brown,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    if (index < visible.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            color = LockInColors.Border.copy(alpha = 0.5f),
+                            thickness = 0.5.dp
+                        )
                     }
                 }
             }
         }
 
-        // Now playing bar
-        Row(
-            Modifier
-                .padding(horizontal = 20.dp, vertical = 14.dp)
-                .fillMaxWidth()
-                .background(LockInColors.Brown, RoundedCornerShape(18.dp))
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Spacer(Modifier.height(10.dp))
+
+        // Now playing bar matching design
+        Box(
+            modifier = Modifier.padding(horizontal = 20.dp)
         ) {
-            Box(
-                Modifier.size(34.dp).background(LockInColors.Yellow, CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Filled.MusicNote, null, tint = LockInColors.Brown, modifier = Modifier.size(16.dp)) }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(playing.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("${playing.genre} · ${playing.mood}", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
-            }
-            IconButton(onClick = { isPlaying = !isPlaying }) {
-                Icon(
-                    if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    if (isPlaying) "Pause" else "Play",
-                    tint = Color.White
-                )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                color = LockInColors.Brown
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .background(LockInColors.Yellow, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.MusicNote,
+                            contentDescription = null,
+                            tint = LockInColors.Brown,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            playing.title,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${playing.genre} · ${playing.mood}",
+                            color = Color.White.copy(alpha = 0.7f),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .clickable { isPlaying = !isPlaying },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            tint = LockInColors.Brown,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
+
+        LockInBottomBar(selectedIndex = 4, onSelectIndex = onSelectTab)
     }
 }
 
