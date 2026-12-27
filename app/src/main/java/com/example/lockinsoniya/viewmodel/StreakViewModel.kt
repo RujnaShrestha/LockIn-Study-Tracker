@@ -24,14 +24,22 @@ class StreakViewModel : ViewModel() {
     }
 
     val currentStreak: Int
-        get() = if (streak.lastStudyDay >= repo.today() - 1) streak.current else 0
+        get() = streak.current
+
+    val longestStreak: Int
+        get() = streak.longest
 
     val weekDone: List<Boolean>
         get() {
-            val today = repo.today()
-            val monday = today - (today + 3) % 7
-            return (0..6).map { (monday + it) in streak.studyDays }
+            val records = streak.checkedDates.associateWith { true }
+            return StreakRepository.calculateWeekDoneHistory(records)
         }
+
+    fun toggleDay(index: Int) {
+        UserSession.withUser({ error = it }) { id ->
+            repo.toggleDayIndex(id, index, { error = it })
+        }
+    }
 
     override fun onCleared() {
         stopListening?.invoke()
