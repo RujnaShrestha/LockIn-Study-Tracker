@@ -1,20 +1,24 @@
 package com.example.lockinkashyabi.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LockReset
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,59 +61,115 @@ fun ForgetPasswordScreenContent(
     ) {
         ScreenHeader(title = "LockIn", onBack = onBack)
 
-        Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
-            Spacer(Modifier.height(16.dp))
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(LockInColors.Yellow, RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.LockReset, null, tint = LockInColors.Brown)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 20.dp)
+        ) {
+            Spacer(Modifier.height(12.dp))
+            Box {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .background(LockInColors.Yellow, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.LockReset,
+                        contentDescription = null,
+                        tint = LockInColors.Brown,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 2.dp, y = (-2).dp)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(LockInColors.Blue)
+                )
             }
             Spacer(Modifier.height(16.dp))
-            Text("Reset password", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = LockInColors.Brown)
+            Text(
+                "Forgot password?",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = LockInColors.Brown
+            )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Enter your email and we'll send you a link to get back into your account.",
+                "No worries! Enter your student email and we'll send you a reset link.",
                 fontSize = 13.sp,
                 color = LockInColors.Muted,
                 lineHeight = 18.sp
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
-            if (!state.sent) {
-                OutlinedTextField(
-                    value = state.email,
-                    onValueChange = onEmailChange,
-                    label = { Text("Email address") },
-                    isError = state.emailError != null,
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = lockInFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                state.emailError?.let {
-                    Text(it, fontSize = 11.sp, color = LockInColors.RedText, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+            // White Card Container enclosing input field and button
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = LockInColors.Card),
+                border = BorderStroke(1.dp, LockInColors.Border),
+                elevation = CardDefaults.cardElevation(0.dp)
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        "Student Email",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LockInColors.Brown
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = state.email,
+                        onValueChange = onEmailChange,
+                        placeholder = { Text("student@lockin.app", fontSize = 13.sp, color = LockInColors.Muted) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Outlined.Email,
+                                contentDescription = null,
+                                tint = LockInColors.Muted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        isError = state.emailError != null,
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = lockInFieldColors(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    state.emailError?.let {
+                        Text(
+                            it,
+                            fontSize = 11.sp,
+                            color = LockInColors.RedText,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    PrimaryButton(
+                        text = if (state.cooldownSeconds > 0) "Resend link in ${state.cooldownSeconds}s" else "Send Reset Link",
+                        onClick = onSendResetLink,
+                        loading = state.loading,
+                        enabled = state.cooldownSeconds == 0
+                    )
                 }
-                Spacer(Modifier.height(20.dp))
-                PrimaryButton(
-                    text = if (state.cooldownSeconds > 0) "Resend link in ${state.cooldownSeconds}s" else "Send reset link",
-                    onClick = onSendResetLink,
-                    loading = state.loading,
-                    enabled = state.cooldownSeconds == 0
-                )
-            } else {
+            }
+
+            if (state.sent) {
+                Spacer(Modifier.height(14.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(LockInColors.GreenSoft, RoundedCornerShape(18.dp))
-                        .padding(18.dp)
+                        .background(LockInColors.GreenSoft, RoundedCornerShape(16.dp))
+                        .padding(14.dp)
                 ) {
                     Text(
-                        "If an account exists for ${state.email.trim()}, a reset link is on its way. Check your inbox and spam folder.",
+                        "If an account exists for ${state.email.trim().ifEmpty { "your email" }}, a reset link has been sent. Please check your inbox.",
                         fontSize = 13.sp,
-                        color = LockInColors.Brown
+                        color = LockInColors.GreenText
                     )
                 }
             }
@@ -125,8 +185,11 @@ fun ForgetPasswordScreenContent(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-            horizontalArrangement = Arrangement.Center
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 20.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Remember your password? ", fontSize = 12.sp, color = LockInColors.Muted)
             Text(
@@ -134,6 +197,7 @@ fun ForgetPasswordScreenContent(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = LockInColors.Brown,
+                textDecoration = TextDecoration.Underline,
                 modifier = Modifier.clickable(onClick = onSignIn)
             )
         }
@@ -145,7 +209,9 @@ fun ForgetPasswordScreenContent(
 private fun ForgetPasswordPreview() {
     MaterialTheme {
         ForgetPasswordScreenContent(
-            state = ForgotPasswordUiState(email = "test@example.com"),
+            state = ForgotPasswordUiState(
+                email = "student@lockin.app"
+            ),
             onEmailChange = {},
             onSendResetLink = {},
             onBack = {},
