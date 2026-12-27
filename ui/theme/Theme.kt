@@ -1,3 +1,4 @@
+package com.example.lockin_apekshya.ui.theme
 package com.example.lockin.ui.theme
 
 import android.app.Activity
@@ -12,6 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
+    primary = Purple80,
+    secondary = PurpleGrey80,
+    tertiary = Pink80
+)
+
+private val LightColorScheme = lightColorScheme(
+    primary = Purple40,
+    secondary = PurpleGrey40,
     primary = Cream,
     secondary = GreyBack,
     tertiary = Mint
