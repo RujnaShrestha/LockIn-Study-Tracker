@@ -1,4 +1,4 @@
-package com.example.lockin_safalta
+package com.example.lockin_safalta.view
 
 import android.content.Intent
 import android.os.Bundle
@@ -10,6 +10,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,8 +47,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,10 +58,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lockin_safalta.model.MotivationModel
+import com.example.lockin_safalta.viewmodel.MotivationViewModel
 import com.example.lockin_safalta.ui.theme.LockBeige
 import com.example.lockin_safalta.ui.theme.LockBg
 import com.example.lockin_safalta.ui.theme.LockBlue
@@ -71,7 +77,12 @@ import com.example.lockin_safalta.ui.theme.LockYellow
 import com.example.lockin_safalta.ui.theme.LockinsafaltaTheme
 
 private val SwitchOffTrack = Color(0xFFE8E1E0)
-private val TagOptions = listOf("Mindset", "Streak", "Exam Prep")
+
+private val TagOptions = listOf(
+    "Mindset",
+    "Streak",
+    "Exam Prep"
+)
 
 private fun tagColor(tag: String): Color = when (tag) {
     "Mindset" -> LockBlue
@@ -79,32 +90,49 @@ private fun tagColor(tag: String): Color = when (tag) {
     else -> LockBeige
 }
 
-private data class ScheduledMessage(
-    val quote: String,
-    val tag: String,
-    val enabled: Boolean
-)
+private const val DEFAULT_FEATURED_QUOTE =
+    "Small steps every day add up to big results."
 
 class MotivationAndFocusPage : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
+
         setContent {
             LockinsafaltaTheme {
                 MotivationAndFocusScreen(
-                    onBack = { finish() },
+                    onBack = {
+                        finish()
+                    },
                     onNavigate = { index ->
                         when (index) {
                             0 -> startActivity(
-                                Intent(this, AdminDashboardActivity::class.java).addFlags(
-                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                Intent(
+                                    this,
+                                    AdminDashboardActivity::class.java
+                                ).addFlags(
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                            Intent.FLAG_ACTIVITY_SINGLE_TOP
                                 )
                             )
-                            1 -> startActivity(Intent(this, AdminUserActivity::class.java))
+
+                            1 -> startActivity(
+                                Intent(
+                                    this,
+                                    AdminUserActivity::class.java
+                                )
+                            )
+
                             else -> Toast.makeText(
                                 this,
-                                listOf("Home", "Users", "Content", "Alerts")[index] +
-                                        " screen coming soon",
+                                listOf(
+                                    "Home",
+                                    "Users",
+                                    "Content",
+                                    "Alerts"
+                                )[index] + " screen coming soon",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -119,30 +147,178 @@ class MotivationAndFocusPage : ComponentActivity() {
 fun MotivationAndFocusScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    onNavigate: (Int) -> Unit = {}
+    onNavigate: (Int) -> Unit = {},
+    motivationViewModel: MotivationViewModel = viewModel()
 ) {
-    var featuredQuote by remember {
-        mutableStateOf("Small steps every day add up to big results.")
+    val context = LocalContext.current
+
+    val motivations by motivationViewModel.motivations
+    val isLoading by motivationViewModel.isLoading
+    val feedbackMessage by motivationViewModel.message
+
+    val featured = motivations
+        .filter { it.category == "Focus" }
+        .maxByOrNull { it.createdAt }
+
+    val featuredQuote = featured?.message ?: DEFAULT_FEATURED_QUOTE
+
+    val messages = motivations.filter {
+        it.category != "Focus"
     }
-    val messages = remember {
-        mutableStateListOf(
-            ScheduledMessage(
-                "Discipline is choosing what you want most over what you want now.",
-                "Mindset", true
-            ),
-            ScheduledMessage(
-                "Don't break the chain\u201425 minutes today keeps your streak alive.",
-                "Streak", true
-            ),
-            ScheduledMessage(
-                "One focused session now saves hours of cramming later.",
-                "Exam Prep", false
+
+    var showNewDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showEditFeatured by remember {
+        mutableStateOf(false)
+    }
+
+    var messageToDelete by remember {
+        mutableStateOf<MotivationModel?>(null)
+    }
+
+    LaunchedEffect(feedbackMessage) {
+        if (feedbackMessage.isNotBlank()) {
+            Toast.makeText(
+                context,
+                feedbackMessage,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    MotivationAndFocusContent(
+        modifier = modifier,
+        featuredQuote = featuredQuote,
+        messages = messages,
+        isLoading = isLoading,
+        onBack = onBack,
+        onNavigate = onNavigate,
+        onNewClick = {
+            showNewDialog = true
+        },
+        onEditFeaturedClick = {
+            showEditFeatured = true
+        },
+        onToggle = { item, enabled ->
+            motivationViewModel.updateMotivation(
+                item.copy(isActive = enabled)
             )
+        },
+        onDeleteRequest = { item ->
+            messageToDelete = item
+        }
+    )
+
+    if (showNewDialog) {
+        MessageDialog(
+            title = "New message",
+            initialText = "",
+            initialTag = TagOptions.first(),
+            onDismiss = {
+                showNewDialog = false
+            },
+            onConfirm = { text, tag ->
+                motivationViewModel.addMotivation(
+                    MotivationModel(
+                        message = text,
+                        category = tag ?: TagOptions.first(),
+                        isActive = true,
+                        createdAt = System.currentTimeMillis()
+                    )
+                )
+
+                showNewDialog = false
+            }
         )
     }
-    var showNewDialog by remember { mutableStateOf(false) }
-    var showEditFeatured by remember { mutableStateOf(false) }
 
+    if (showEditFeatured) {
+        MessageDialog(
+            title = "Edit quote",
+            initialText = featuredQuote,
+            initialTag = null,
+            onDismiss = {
+                showEditFeatured = false
+            },
+            onConfirm = { text, _ ->
+
+                if (featured != null) {
+                    motivationViewModel.updateMotivation(
+                        featured.copy(message = text)
+                    )
+                } else {
+                    motivationViewModel.addMotivation(
+                        MotivationModel(
+                            message = text,
+                            category = "Focus",
+                            isActive = true,
+                            createdAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+
+                showEditFeatured = false
+            }
+        )
+    }
+
+    messageToDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = {
+                messageToDelete = null
+            },
+            containerColor = Color.White,
+            title = {
+                Text(
+                    "Delete message?",
+                    fontWeight = FontWeight.Bold,
+                    color = LockInk
+                )
+            },
+            text = {
+                Text(
+                    "This motivational message will be removed.",
+                    color = LockInk
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        motivationViewModel.deleteMotivation(item.id)
+                        messageToDelete = null
+                    }
+                ) {
+                    Text("Delete", color = LockBrown)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        messageToDelete = null
+                    }
+                ) {
+                    Text("Cancel", color = LockMuted)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MotivationAndFocusContent(
+    modifier: Modifier = Modifier,
+    featuredQuote: String,
+    messages: List<MotivationModel>,
+    isLoading: Boolean,
+    onBack: () -> Unit,
+    onNavigate: (Int) -> Unit,
+    onNewClick: () -> Unit,
+    onEditFeaturedClick: () -> Unit,
+    onToggle: (MotivationModel, Boolean) -> Unit,
+    onDeleteRequest: (MotivationModel) -> Unit
+) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -153,36 +329,77 @@ fun MotivationAndFocusScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 110.dp)
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 12.dp,
+                    bottom = 110.dp
+                )
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(Color.White)
-                        .border(1.dp, LockBorder, CircleShape)
-                        .clickable { onBack() },
+                        .border(
+                            1.dp,
+                            LockBorder,
+                            CircleShape
+                        )
+                        .clickable {
+                            onBack()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        Icons.Filled.ChevronLeft, "Back",
-                        tint = LockInk, modifier = Modifier.size(22.dp)
+                        Icons.Filled.ChevronLeft,
+                        contentDescription = "Back",
+                        tint = LockInk,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
+
                 Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("ADMIN", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = LockMuted)
-                    Text("Motivation", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = LockInk)
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        "ADMIN",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LockMuted
+                    )
+
+                    Text(
+                        "Motivation",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LockInk
+                    )
                 }
+
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(LockBrown)
-                        .clickable { showNewDialog = true }
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .clickable {
+                            onNewClick()
+                        }
+                        .padding(
+                            horizontal = 16.dp,
+                            vertical = 10.dp
+                        )
                 ) {
-                    Text("+ New", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(
+                        "+ New",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 }
             }
 
@@ -204,11 +421,25 @@ fun MotivationAndFocusScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
                             .background(Color.White)
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = 5.dp
+                            )
                     ) {
-                        Text("Active Today", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LockInk)
+                        Text(
+                            "Active Today",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = LockInk
+                        )
                     }
-                    Text("99", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = LockInk)
+
+                    Text(
+                        "99",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LockInk
+                    )
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -228,18 +459,27 @@ fun MotivationAndFocusScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("\u2014 Focus", fontSize = 11.sp, color = LockInk)
+                    Text(
+                        "\u2014 Focus",
+                        fontSize = 11.sp,
+                        color = LockInk
+                    )
+
                     Box(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(Color.White)
-                            .clickable { showEditFeatured = true },
+                            .clickable {
+                                onEditFeaturedClick()
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Filled.Edit, "Edit",
-                            tint = LockInk, modifier = Modifier.size(16.dp)
+                            Icons.Filled.Edit,
+                            contentDescription = "Edit",
+                            tint = LockInk,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -247,24 +487,53 @@ fun MotivationAndFocusScreen(
 
             Spacer(Modifier.height(20.dp))
 
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Scheduled Messages", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = LockInk)
-                Text("${messages.count { it.enabled }} queued", fontSize = 11.sp, color = LockMuted)
+                Text(
+                    "Scheduled Messages",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LockInk
+                )
+
+                Text(
+                    "${messages.count { it.isActive }} queued",
+                    fontSize = 11.sp,
+                    color = LockMuted
+                )
             }
 
             Spacer(Modifier.height(10.dp))
 
-            messages.forEachIndexed { index, item ->
-                MessageCard(
-                    item = item,
-                    onToggle = { messages[index] = item.copy(enabled = it) }
+            if (isLoading) {
+                Text(
+                    "Loading messages...",
+                    fontSize = 12.sp,
+                    color = LockMuted
                 )
-                Spacer(Modifier.height(10.dp))
+            } else if (messages.isEmpty()) {
+                Text(
+                    "No motivational messages yet.",
+                    fontSize = 12.sp,
+                    color = LockMuted
+                )
+            } else {
+                messages.forEach { item ->
+                    MessageCard(
+                        item = item,
+                        onToggle = { enabled ->
+                            onToggle(item, enabled)
+                        },
+                        onDeleteRequest = {
+                            onDeleteRequest(item)
+                        }
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+                }
             }
         }
 
@@ -274,69 +543,78 @@ fun MotivationAndFocusScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        )
-    }
-
-    if (showNewDialog) {
-        MessageDialog(
-            title = "New message",
-            initialText = "",
-            initialTag = TagOptions.first(),
-            onDismiss = { showNewDialog = false },
-            onConfirm = { text, tag ->
-                messages.add(0, ScheduledMessage(text, tag ?: TagOptions.first(), true))
-                showNewDialog = false
-            }
-        )
-    }
-
-    if (showEditFeatured) {
-        MessageDialog(
-            title = "Edit quote",
-            initialText = featuredQuote,
-            initialTag = null,
-            onDismiss = { showEditFeatured = false },
-            onConfirm = { text, _ ->
-                featuredQuote = text
-                showEditFeatured = false
-            }
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 12.dp
+                )
         )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MessageCard(item: ScheduledMessage, onToggle: (Boolean) -> Unit) {
+private fun MessageCard(
+    item: MotivationModel,
+    onToggle: (Boolean) -> Unit,
+    onDeleteRequest: () -> Unit
+) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onDeleteRequest
+            ),
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, LockBorder)
+        border = BorderStroke(
+            1.dp,
+            LockBorder
+        )
     ) {
         Row(
-            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            modifier = Modifier.padding(
+                start = 14.dp,
+                end = 8.dp,
+                top = 12.dp,
+                bottom = 12.dp
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
                 Text(
-                    "\u201C${item.quote}\u201D",
+                    "\u201C${item.message}\u201D",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                     color = LockInk
                 )
+
                 Spacer(Modifier.height(8.dp))
+
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(tagColor(item.tag))
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                        .background(tagColor(item.category))
+                        .padding(
+                            horizontal = 10.dp,
+                            vertical = 3.dp
+                        )
                 ) {
-                    Text(item.tag, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = LockInk)
+                    Text(
+                        item.category,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = LockInk
+                    )
                 }
             }
+
             Spacer(Modifier.width(8.dp))
+
             Switch(
-                checked = item.enabled,
+                checked = item.isActive,
                 onCheckedChange = onToggle,
                 modifier = Modifier.scale(0.85f),
                 colors = SwitchDefaults.colors(
@@ -360,22 +638,41 @@ private fun MessageDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, String?) -> Unit
 ) {
-    var text by remember { mutableStateOf(initialText) }
-    var tag by remember { mutableStateOf(initialTag) }
+    var text by remember(initialText) {
+        mutableStateOf(initialText)
+    }
+
+    var tag by remember(initialTag) {
+        mutableStateOf(initialTag)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color.White,
-        title = { Text(title, fontWeight = FontWeight.ExtraBold, color = LockInk) },
+        title = {
+            Text(
+                title,
+                fontWeight = FontWeight.ExtraBold,
+                color = LockInk
+            )
+        },
         text = {
             Column {
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it },
+                    onValueChange = {
+                        text = it
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 90.dp),
-                    placeholder = { Text("Type a motivating message...", color = LockMuted, fontSize = 13.sp) },
+                    placeholder = {
+                        Text(
+                            "Type a motivating message...",
+                            color = LockMuted,
+                            fontSize = 13.sp
+                        )
+                    },
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = Color.White,
@@ -387,23 +684,43 @@ private fun MessageDialog(
                         cursorColor = LockInk
                     )
                 )
+
                 if (initialTag != null) {
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         TagOptions.forEach { option ->
                             val selected = option == tag
+
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(50))
-                                    .background(if (selected) LockBrown else tagColor(option))
-                                    .clickable { tag = option }
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .background(
+                                        if (selected) {
+                                            LockBrown
+                                        } else {
+                                            tagColor(option)
+                                        }
+                                    )
+                                    .clickable {
+                                        tag = option
+                                    }
+                                    .padding(
+                                        horizontal = 12.dp,
+                                        vertical = 6.dp
+                                    )
                             ) {
                                 Text(
                                     option,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (selected) Color.White else LockInk
+                                    color = if (selected) {
+                                        Color.White
+                                    } else {
+                                        LockInk
+                                    }
                                 )
                             }
                         }
@@ -413,15 +730,30 @@ private fun MessageDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(text.trim(), tag) },
+                onClick = {
+                    onConfirm(text.trim(), tag)
+                },
                 enabled = text.isNotBlank()
             ) {
-                Text("Save", fontWeight = FontWeight.Bold, color = if (text.isNotBlank()) LockBrown else LockMuted)
+                Text(
+                    "Save",
+                    fontWeight = FontWeight.Bold,
+                    color = if (text.isNotBlank()) {
+                        LockBrown
+                    } else {
+                        LockMuted
+                    }
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = LockMuted)
+            TextButton(
+                onClick = onDismiss
+            ) {
+                Text(
+                    "Cancel",
+                    color = LockMuted
+                )
             }
         }
     )
@@ -433,7 +765,11 @@ private fun MotBottomNav(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    data class Item(val label: String, val icon: ImageVector)
+    data class Item(
+        val label: String,
+        val icon: ImageVector
+    )
+
     val items = listOf(
         Item("Home", Icons.Outlined.Home),
         Item("Users", Icons.Outlined.People),
@@ -453,28 +789,90 @@ private fun MotBottomNav(
         ) {
             items.forEachIndexed { index, item ->
                 val isSelected = selected == index
-                val tint = if (isSelected) LockInk else Color.White
+
+                val tint = if (isSelected) {
+                    LockInk
+                } else {
+                    Color.White
+                }
+
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(if (isSelected) LockYellow else Color.Transparent)
-                        .clickable { onSelect(index) }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .background(
+                            if (isSelected) {
+                                LockYellow
+                            } else {
+                                Color.Transparent
+                            }
+                        )
+                        .clickable {
+                            onSelect(index)
+                        }
+                        .padding(
+                            horizontal = 12.dp,
+                            vertical = 10.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(item.icon, item.label, tint = tint, modifier = Modifier.size(18.dp))
+                    Icon(
+                        item.icon,
+                        contentDescription = item.label,
+                        tint = tint,
+                        modifier = Modifier.size(18.dp)
+                    )
+
                     Spacer(Modifier.width(5.dp))
-                    Text(item.label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tint)
+
+                    Text(
+                        item.label,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tint
+                    )
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true, widthDp = 360, heightDp = 800)
+@Preview(
+    showBackground = true,
+    widthDp = 360,
+    heightDp = 800
+)
 @Composable
 fun MotivationAndFocusPreview() {
     LockinsafaltaTheme {
-        MotivationAndFocusScreen()
+        MotivationAndFocusContent(
+            featuredQuote = DEFAULT_FEATURED_QUOTE,
+            messages = listOf(
+                MotivationModel(
+                    id = "preview1",
+                    message = "Discipline is choosing what you want most over what you want now.",
+                    category = "Mindset",
+                    isActive = true
+                ),
+                MotivationModel(
+                    id = "preview2",
+                    message = "Don't break the chain. 25 minutes today keeps your streak alive.",
+                    category = "Streak",
+                    isActive = true
+                ),
+                MotivationModel(
+                    id = "preview3",
+                    message = "One focused session now saves hours of cramming later.",
+                    category = "Exam Prep",
+                    isActive = false
+                )
+            ),
+            isLoading = false,
+            onBack = {},
+            onNavigate = {},
+            onNewClick = {},
+            onEditFeaturedClick = {},
+            onToggle = { _, _ -> },
+            onDeleteRequest = {}
+        )
     }
 }
