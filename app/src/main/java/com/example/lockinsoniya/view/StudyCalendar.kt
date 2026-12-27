@@ -1,5 +1,10 @@
 package com.example.lockinsoniya.view
 
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -371,4 +376,24 @@ private fun CalendarGlyph(icon: CalendarNavIcon) {
 @Composable
 fun StudyCalendarScreenPreview() {
     StudyCalendarScreen()
+}
+
+class StudyCalendar : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            StudyCalendarScreen(
+                onNavigate = { index ->
+                    when (index) {
+                        0 -> startActivity(Intent(this, todolist::class.java))
+                        1 -> {}
+                        2 -> startActivity(Intent(this, todolist::class.java))
+                        3 -> startActivity(Intent(this, StudyStreaks::class.java))
+                        4 -> startActivity(Intent(this, StudyStatistics::class.java))
+                    }
+                }
+            )
+        }
+    }
 }
