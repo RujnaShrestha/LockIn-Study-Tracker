@@ -389,7 +389,8 @@ class StudyCalendar : ComponentActivity() {
                         0 -> startActivity(Intent(this, todolist::class.java))
                         1 -> {}
                         2 -> startActivity(Intent(this, todolist::class.java))
-                        3 -> startActivity(Intent(this, StudyStreaks::class.java))
+                        3 -> startActivity(Intent(this, StudyStreaks::class.java
+                        ))
                         4 -> startActivity(Intent(this, StudyStatistics::class.java))
                     }
                 }
