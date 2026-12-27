@@ -11,6 +11,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.TaskAlt
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -199,6 +204,58 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String) 
         colors = lockInFieldColors(),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
     )
+}
+
+@Composable
+fun LockInBottomBar(
+    selectedIndex: Int = 4,
+    onSelectIndex: (Int) -> Unit = {}
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = LockInColors.Card,
+            shadowElevation = 2.dp,
+            border = BorderStroke(1.dp, LockInColors.Border)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val items = listOf(
+                    Icons.Outlined.Home,
+                    Icons.Outlined.Schedule,
+                    Icons.Outlined.TaskAlt,
+                    Icons.Outlined.BarChart,
+                    Icons.Filled.GridView
+                )
+                items.forEachIndexed { index, icon ->
+                    val isSelected = index == selectedIndex
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) LockInColors.Blue else Color.Transparent)
+                            .clickable { onSelectIndex(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = LockInColors.Brown,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Preview(showBackground = true)
