@@ -4,20 +4,15 @@ import com.example.lockinsoniya.model.Streak
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.database.MutableData
-import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 
 class StreakRepo {
     private fun streakRef(uid: String) =
         FirebaseDatabase.getInstance().getReference("users").child(uid).child("streak")
-
-    fun today(): Long {
-        val now = System.currentTimeMillis()
-        return (now + TimeZone.getDefault().getOffset(now)) / 86_400_000L
-    }
-
 
     fun listen(uid: String, onData: (Streak) -> Unit, onError: (String) -> Unit): () -> Unit {
         val ref = streakRef(uid)
@@ -34,22 +29,46 @@ class StreakRepo {
         return { ref.removeEventListener(listener) }
     }
 
-
     fun recordStudy(uid: String, onError: (String) -> Unit) {
-        val day = today()
-        streakRef(uid).runTransaction(object : Transaction.Handler {
-            override fun doTransaction(data: MutableData): Transaction.Result {
-                val old = data.getValue(Streak::class.java) ?: Streak()
-                if (old.lastStudyDay != day) {
-                    val current = if (old.lastStudyDay == day - 1) old.current + 1 else 1
-                    data.value = Streak(current, maxOf(current, old.longest), day, (old.studyDays + day).takeLast(30))
-                }
-                return Transaction.success(data)
-            }
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        sdf.timeZone = TimeZone.getDefault()
+        val todayStr = sdf.format(Calendar.getInstance().time)
 
-            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
-                if (error != null) onError(error.message)
+        val ref = streakRef(uid)
+        ref.get().addOnSuccessListener { snapshot ->
+            val streak = snapshot.getValue(Streak::class.java) ?: Streak()
+            if (todayStr !in streak.checkedDates) {
+                val updatedDates = (streak.checkedDates + todayStr).distinct()
+                ref.setValue(Streak(checkedDates = updatedDates))
+                    .addOnFailureListener { onError(it.message ?: "Failed to update streak") }
             }
-        })
+        }.addOnFailureListener {
+            onError(it.message ?: "Failed to fetch streak")
+        }
+    }
+
+    fun toggleDayIndex(uid: String, index: Int, onError: (String) -> Unit) {
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        sdf.timeZone = TimeZone.getDefault()
+        val cal = Calendar.getInstance()
+        cal.timeZone = TimeZone.getDefault()
+        cal.firstDayOfWeek = Calendar.MONDAY
+        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
+        cal.add(Calendar.DAY_OF_MONTH, index)
+        val dateStr = sdf.format(cal.time)
+
+        val ref = streakRef(uid)
+        ref.get().addOnSuccessListener { snapshot ->
+            val streak = snapshot.getValue(Streak::class.java) ?: Streak()
+            val updatedDates = if (dateStr in streak.checkedDates) {
+                streak.checkedDates - dateStr
+            } else {
+                (streak.checkedDates + dateStr).distinct()
+            }
+            ref.setValue(Streak(checkedDates = updatedDates))
+                .addOnFailureListener { onError(it.message ?: "Failed to update streak") }
+        }.addOnFailureListener {
+            onError(it.message ?: "Failed to fetch streak")
+        }
     }
 }
