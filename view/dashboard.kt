@@ -1,5 +1,6 @@
 package com.example.lockin_apekshya.view
 
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -104,6 +106,13 @@ fun DashboardScreen(
     val minutes = viewModel?.todayMinutes(sessions) ?: 0
     val streak = viewModel?.streak(sessions) ?: 0
 
+    var panel by remember { mutableStateOf("") } // which popup is open
+    var query by remember { mutableStateOf("") }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    fun open(screen: Class<*>) {
+        appContext.startActivity(android.content.Intent(appContext, screen))
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -113,12 +122,13 @@ fun DashboardScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 16.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            HeaderSection(name)
+            HeaderSection(name, onSearch = { panel = "search" }, onBell = { panel = "notifications" })
             TodayStudyCard(minutes)
             StreakAndTasksRow(streak, tasks.count { it.done }, tasks.size)
             TodayTasksCard(
@@ -134,15 +144,75 @@ fun DashboardScreen(
 
         // Floating Bottom Navigation Bar
         FloatingBottomNavigation(
+            onTimer = { open(StudyTimerActivity::class.java) },
+            onTasks = { panel = "tasks" },
+            onReport = { panel = "report" },
+            onMore = { panel = "more" },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 24.dp)
         )
     }
+
+    if (panel.isNotEmpty()) AlertDialog(
+        onDismissRequest = { panel = "" },
+        confirmButton = { TextButton(onClick = { panel = "" }) { Text("Close") } },
+        title = {
+            Text(when (panel) {
+                "search" -> "Search tasks"
+                "notifications" -> "Notifications"
+                "tasks" -> "All tasks"
+                "report" -> "Study report"
+                else -> "More"
+            })
+        },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                when (panel) {
+                    "search" -> {
+                        OutlinedTextField(query, { query = it }, label = { Text("Task name") })
+                        val found = tasks.filter { it.title.contains(query, ignoreCase = true) }
+                        if (found.isEmpty()) Text("No tasks found")
+                        found.forEach { Text((if (it.done) "✓ " else "• ") + it.title) }
+                    }
+                    "notifications" -> {
+                        val left = tasks.filter { !it.done }
+                        if (minutes == 0) Text("You have not studied today.")
+                        Text("${left.size} task(s) left")
+                        left.forEach { Text("• " + it.title) }
+                    }
+                    "tasks" -> {
+                        if (tasks.isEmpty()) Text("No tasks yet")
+                        tasks.forEach { task ->
+                            TextButton(onClick = {
+                                if (uid != null) viewModel?.setDone(uid, task.id, !task.done)
+                            }) { Text((if (task.done) "✓ " else "○ ") + task.title) }
+                        }
+                    }
+                    "report" -> {
+                        val total = sessions.values.sum()
+                        Text("Today: $minutes min")
+                        Text("All time: ${total / 60}h ${total % 60}m")
+                        Text("Streak: $streak day(s)")
+                        sessions.toSortedMap(reverseOrder()).entries.take(7).forEach {
+                            Text("${it.key}: ${it.value} min")
+                        }
+                    }
+                    else -> {
+                        TextButton(onClick = { open(PomodoroActivity::class.java) }) { Text("Pomodoro") }
+                        TextButton(onClick = { open(AdminDashboardActivity::class.java) }) { Text("Admin dashboard") }
+                    }
+                }
+            }
+        }
+    )
 }
 
 @Composable
-private fun HeaderSection(name: String) {
+private fun HeaderSection(name: String, onSearch: () -> Unit, onBell: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -189,7 +259,7 @@ private fun HeaderSection(name: String) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             HeaderIconButton(
-                onClick = { /* Search action */ }
+                onClick = onSearch
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Search,
@@ -200,7 +270,7 @@ private fun HeaderSection(name: String) {
             }
 
             HeaderIconButton(
-                onClick = { /* Notifications action */ }
+                onClick = onBell
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
@@ -548,6 +618,10 @@ private fun StartStudySessionButton(onStart: () -> Unit) {
 
 @Composable
 private fun FloatingBottomNavigation(
+    onTimer: () -> Unit,
+    onTasks: () -> Unit,
+    onReport: () -> Unit,
+    onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -580,7 +654,7 @@ private fun FloatingBottomNavigation(
             }
 
             // Navigation icons
-            IconButton(onClick = { /* Timer */ }) {
+            IconButton(onClick = onTimer) {
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = "Timer",
@@ -589,7 +663,7 @@ private fun FloatingBottomNavigation(
                 )
             }
 
-            IconButton(onClick = { /* Tasks */ }) {
+            IconButton(onClick = onTasks) {
                 Icon(
                     imageVector = Icons.Outlined.TaskAlt,
                     contentDescription = "Tasks",
@@ -598,7 +672,7 @@ private fun FloatingBottomNavigation(
                 )
             }
 
-            IconButton(onClick = { /* Analytics */ }) {
+            IconButton(onClick = onReport) {
                 Icon(
                     imageVector = Icons.Outlined.BarChart,
                     contentDescription = "Analytics",
@@ -607,7 +681,7 @@ private fun FloatingBottomNavigation(
                 )
             }
 
-            IconButton(onClick = { /* More/Grid */ }) {
+            IconButton(onClick = onMore) {
                 Icon(
                     imageVector = Icons.Outlined.GridView,
                     contentDescription = "Grid",
