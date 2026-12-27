@@ -1,4 +1,4 @@
-package com.example.lockin_safalta
+package com.example.lockin_safalta.view
 
 import android.content.Intent
 import android.os.Bundle
@@ -16,3 +16,4 @@ class MainActivity : ComponentActivity() {
         finish()
     }
 }
+
