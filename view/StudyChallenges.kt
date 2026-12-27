@@ -25,7 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.lockinkashyabi.model.Challenge
+import com.example.lockinkashyabi.model.ChallengeModel
 import com.example.lockinkashyabi.model.ChallengeStatus
 import com.example.lockinkashyabi.ui.theme.LockInColors
 import com.example.lockinkashyabi.viewmodel.StudyChallengesUiState
@@ -34,6 +34,7 @@ import com.example.lockinkashyabi.viewmodel.StudyChallengesViewModel
 @Composable
 fun StudyChallengesScreen(
     onBack: () -> Unit,
+    onSelectTab: (Int) -> Unit = {},
     viewModel: StudyChallengesViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -49,7 +50,8 @@ fun StudyChallengesScreen(
         onTitleChange = viewModel::onTitleChange,
         onSubtitleChange = viewModel::onSubtitleChange,
         onDaysChange = viewModel::onDaysChange,
-        onCreateChallenge = viewModel::createChallenge
+        onCreateChallenge = viewModel::createChallenge,
+        onSelectTab = onSelectTab
     )
 }
 
@@ -60,12 +62,13 @@ fun StudyChallengesScreenContent(
     onOpenCreate: () -> Unit,
     onCloseCreate: () -> Unit,
     onDismissError: () -> Unit,
-    onLogToday: (Challenge) -> Unit,
-    onDelete: (Challenge) -> Unit,
+    onLogToday: (ChallengeModel) -> Unit,
+    onDelete: (ChallengeModel) -> Unit,
     onTitleChange: (String) -> Unit,
     onSubtitleChange: (String) -> Unit,
     onDaysChange: (String) -> Unit,
-    onCreateChallenge: () -> Unit
+    onCreateChallenge: () -> Unit,
+    onSelectTab: (Int) -> Unit = {}
 ) {
     Column(
         Modifier
@@ -143,6 +146,8 @@ fun StudyChallengesScreenContent(
                 }
             }
         }
+
+        LockInBottomBar(selectedIndex = 2, onSelectIndex = onSelectTab)
     }
 
     if (state.showCreate) {
@@ -209,7 +214,7 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun ActiveChallengeCard(
-    challenge: Challenge,
+    challenge: ChallengeModel,
     container: Color,
     loggedToday: Boolean,
     onLog: () -> Unit,
@@ -257,7 +262,7 @@ private fun ActiveChallengeCard(
 }
 
 @Composable
-private fun FinishedChallengeRow(challenge: Challenge, onDelete: () -> Unit) {
+private fun FinishedChallengeRow(challenge: ChallengeModel, onDelete: () -> Unit) {
     val completed = challenge.statusEnum == ChallengeStatus.COMPLETED
     LockInCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +301,7 @@ private fun StudyChallengesPreview() {
             state = StudyChallengesUiState(
                 loading = false,
                 active = listOf(
-                    Challenge(
+                    ChallengeModel(
                         id = "1",
                         title = "Read 30 mins",
                         subtitle = "Atomic Habits",
@@ -308,7 +313,7 @@ private fun StudyChallengesPreview() {
                     )
                 ),
                 finished = listOf(
-                    Challenge(
+                    ChallengeModel(
                         id = "2",
                         title = "Drink water",
                         subtitle = "3L daily",

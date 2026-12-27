@@ -2,9 +2,10 @@ package com.example.lockinkashyabi.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.lockinkashyabi.model.Challenge
+import com.example.lockinkashyabi.model.ChallengeModel
 import com.example.lockinkashyabi.model.ChallengeStatus
-import com.example.lockinkashyabi.repo.ChallengeRepository
+import com.example.lockinkashyabi.repo.ChallengeRepo
+import com.example.lockinkashyabi.repo.ChallengeRepoImpl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,8 +15,8 @@ import kotlinx.coroutines.launch
 
 data class StudyChallengesUiState(
     val loading: Boolean = true,
-    val active: List<Challenge> = emptyList(),
-    val finished: List<Challenge> = emptyList(),
+    val active: List<ChallengeModel> = emptyList(),
+    val finished: List<ChallengeModel> = emptyList(),
     val todayEpochDay: Long = 0L,
     val errorMessage: String? = null,
     val showCreate: Boolean = false,
@@ -28,7 +29,7 @@ data class StudyChallengesUiState(
 )
 
 class StudyChallengesViewModel(
-    private val repo: ChallengeRepository = ChallengeRepository()
+    val repo: ChallengeRepo = ChallengeRepoImpl()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StudyChallengesUiState(todayEpochDay = repo.today()))
@@ -41,7 +42,6 @@ class StudyChallengesViewModel(
                     _uiState.update { it.copy(loading = false, errorMessage = e.localizedMessage) }
                 }
                 .collect { list ->
-                    // Any challenge that skipped a day is failed; the snapshot listener then re-emits.
                     repo.failMissed(list)
                     _uiState.update {
                         it.copy(
@@ -55,7 +55,6 @@ class StudyChallengesViewModel(
         }
     }
 
-    // ---- create dialog ----
     fun openCreate() = _uiState.update {
         it.copy(showCreate = true, newTitle = "", newSubtitle = "", newDays = "7", titleError = null, daysError = null)
     }
@@ -82,8 +81,7 @@ class StudyChallengesViewModel(
         }
     }
 
-    // ---- actions ----
-    fun logToday(challenge: Challenge) {
+    fun logToday(challenge: ChallengeModel) {
         viewModelScope.launch {
             repo.logToday(challenge).onFailure { e ->
                 _uiState.update { it.copy(errorMessage = e.message) }
@@ -91,7 +89,7 @@ class StudyChallengesViewModel(
         }
     }
 
-    fun delete(challenge: Challenge) {
+    fun delete(challenge: ChallengeModel) {
         viewModelScope.launch {
             repo.deleteChallenge(challenge.id).onFailure { e ->
                 _uiState.update { it.copy(errorMessage = e.message) }
