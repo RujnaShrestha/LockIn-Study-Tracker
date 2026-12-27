@@ -1,4 +1,4 @@
-package com.example.lockin_safalta
+package com.example.lockin_safalta.view
 
 import android.content.Intent
 import android.os.Bundle
@@ -37,6 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.lockin_safalta.utils.AdminCredentials
+import com.example.lockin_safalta.utils.SessionManager
 import com.example.lockin_safalta.ui.theme.LockBg
 import com.example.lockin_safalta.ui.theme.LockBorder
 import com.example.lockin_safalta.ui.theme.LockBrown
