@@ -1,4 +1,6 @@
 package com.example.lockin_apekshya.ui.theme
+package com.example.lockin.ui.theme
+package com.example.lockin_safalta.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

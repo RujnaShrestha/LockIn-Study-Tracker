@@ -12,3 +12,19 @@ interface UserRepo {
     fun forgetPassword(email: String, callback: (Boolean, String) -> Unit)
     fun logout(callback: (Boolean, String) -> Unit)
 }
+package com.example.lockin_safalta.repo
+
+interface UserRepo {
+
+    fun signUp(
+        name: String,
+        email: String,
+        password: String,
+        role: String,
+        onResult: (Boolean, String) -> Unit
+    )
+
+
+
+
+fun login(email: String, password: String, onResult: (Boolean, String, String?) -> Unit)}
