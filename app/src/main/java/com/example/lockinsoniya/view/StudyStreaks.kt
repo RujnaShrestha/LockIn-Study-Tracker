@@ -1,25 +1,15 @@
 package com.example.lockinsoniya.view
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,8 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lockinsoniya.view.ui.theme.LockInSoniyaTheme
-import android.content.Intent
-import androidx.activity.viewModels
 import com.example.lockinsoniya.viewmodel.StreakViewModel
 
 private val StreakBg = Color(0xFFFBF1DC)
@@ -69,9 +57,10 @@ class StudyStreaks : ComponentActivity() {
             LockInSoniyaTheme {
                 StudyStreakScreen(
                     currentStreak = viewModel.currentStreak,
-                    longestStreak = viewModel.streak.longest,
+                    longestStreak = viewModel.longestStreak,
                     weekDone = viewModel.weekDone,
                     onBack = { finish() },
+                    onDayClick = { index -> viewModel.toggleDay(index) },
                     onTabSelected = { index ->
                         when (index) {
                             0 -> startActivity(Intent(this, todolist::class.java))
@@ -93,8 +82,8 @@ fun StudyStreakScreen(
     longestStreak: Int = 21,
     weekDone: List<Boolean> = listOf(true, true, true, true, true, true, false),
     onBack: () -> Unit = {},
-    onTabSelected: (Int) -> Unit = {}
-
+    onTabSelected: (Int) -> Unit = {},
+    onDayClick: (Int) -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -151,7 +140,6 @@ fun StudyStreakScreen(
                             Icons.Outlined.LocalFireDepartment,
                             contentDescription = null,
                             tint = StreakInk,
-
                             modifier = Modifier.size(28.dp)
                         )
                     }
@@ -164,7 +152,7 @@ fun StudyStreakScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         listOf("M", "T", "W", "T", "F", "S", "S").forEachIndexed { i, label ->
-                            DayDot(label, weekDone.getOrElse(i) { false })
+                            DayDot(label, weekDone.getOrElse(i) { false }, onClick = { onDayClick(i) })
                         }
                     }
                 }
@@ -221,13 +209,19 @@ fun StudyStreakScreen(
 }
 
 @Composable
-private fun DayDot(label: String, done: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun DayDot(label: String, done: Boolean, onClick: () -> Unit = {}) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
+    ) {
         Text(label, fontSize = 11.sp, color = StreakInk, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
         Box(
             modifier = Modifier
-                .size(26.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .background(if (done) StreakInk else StreakEmpty),
             contentAlignment = Alignment.Center
@@ -237,7 +231,7 @@ private fun DayDot(label: String, done: Boolean) {
                     Icons.Filled.Check,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
@@ -283,7 +277,7 @@ fun BottomNavBar(
         modifier = modifier.padding(horizontal = 24.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
