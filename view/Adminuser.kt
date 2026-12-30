@@ -13,8 +13,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.lockin_safalta.model.UserModel
+import com.example.lockin_safalta.repo.UserRepoImpl
 import com.example.lockin_safalta.ui.theme.LockBeige
 import com.example.lockin_safalta.ui.theme.LockBg
 import com.example.lockin_safalta.ui.theme.LockBlue
@@ -39,16 +47,6 @@ import com.example.lockin_safalta.ui.theme.LockYellow
 import com.example.lockin_safalta.ui.theme.LockinsafaltaTheme
 import kotlinx.coroutines.launch
 
-data class AdminUser(
-    val id: Int,
-    val name: String,
-    val email: String,
-    val hours: Int,
-    val avatarColor: Color,
-    val blocked: Boolean = false
-)
-
-
 private val Bg = LockBg
 private val Brown = LockInk
 private val Bar = LockBrown
@@ -60,33 +58,13 @@ private val BlockedBg = LockPink
 private val BlockedText = LockRed
 private val Border = LockBorder
 
-private fun sampleUsers(): List<AdminUser> {
-    val colors = listOf(Yellow, BlueTint, BeigeTint, BlueTint, Yellow)
-    val names = listOf(
-        "Aarav S.", "Sita K.", "Ravi T.", "Mina P.", "Bikash G.",
-        "Anita R.", "Suman L.", "Pooja M.", "Dipesh N.", "Kriti B.",
-        "Nabin T.", "Sabina G.", "Rojan K.", "Prakash D.", "Asmita S.",
-        "Bishal P.", "Manisha R.", "Sagar B.", "Nisha T.", "Hari K.",
-        "Roshani L.", "Kiran S.", "Sunita M.", "Umesh G.", "Binita P.",
-        "Ganesh R.", "Laxmi T.", "Yogesh N."
-    )
-    val blockedIds = setOf(3, 9, 15, 21)
-    return names.mapIndexed { i, n ->
-        AdminUser(
-            id = i + 1,
-            name = n,
-            email = n.substringBefore(" ").lowercase() + "@mail.com",
-            hours = (42 - i * 3).coerceAtLeast(2),
-            avatarColor = colors[i % colors.size],
-            blocked = (i + 1) in blockedIds
-        )
-    }
-}
+private const val PAGE_SIZE = 5
 
 class AdminUserActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             LockinsafaltaTheme {
                 AdminUsersScreen()
@@ -95,60 +73,148 @@ class AdminUserActivity : ComponentActivity() {
     }
 }
 
-private const val PAGE_SIZE = 5
-
 @Composable
-fun AdminUsersScreen() {
-    val users = remember { mutableStateListOf<AdminUser>().apply { addAll(sampleUsers()) } }
+fun AdminUsersScreen(
+    previewUsers: List<UserModel>? = null
+) {
+    val userRepo = remember { UserRepoImpl() }
+    val users = remember { mutableStateListOf<UserModel>() }
+
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
     var page by remember { mutableIntStateOf(0) }
     var selectedTab by remember { mutableIntStateOf(1) }
+    var isLoading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf(false) }
+    var userToDelete by remember { mutableStateOf<UserModel?>(null) }
+    var busyUid by remember { mutableStateOf<String?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    fun loadUsers() {
+        if (previewUsers != null) {
+            users.clear()
+            users.addAll(previewUsers)
+            isLoading = false
+            return
+        }
+
+        isLoading = true
+        loadError = false
+
+        userRepo.getAllUsers { result ->
+            users.clear()
+            users.addAll(result)
+            isLoading = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loadUsers()
+    }
+
     val activeCount = users.count { !it.blocked }
     val blockedCount = users.count { it.blocked }
 
-    val filtered = users.filter { u ->
+    val filtered = users.filter { user ->
         val matchesFilter = when (filter) {
-            "Active" -> !u.blocked
-            "Blocked" -> u.blocked
+            "Active" -> !user.blocked
+            "Blocked" -> user.blocked
             else -> true
         }
+
         val matchesQuery = query.isBlank() ||
-                u.name.contains(query, ignoreCase = true) ||
-                u.email.contains(query, ignoreCase = true)
+                user.name.contains(query, ignoreCase = true) ||
+                user.email.contains(query, ignoreCase = true)
+
         matchesFilter && matchesQuery
     }
 
-    val totalPages = maxOf(1, (filtered.size + PAGE_SIZE - 1) / PAGE_SIZE)
-    if (page >= totalPages) page = totalPages - 1
-    val pageItems = filtered.drop(page * PAGE_SIZE).take(PAGE_SIZE)
+    val totalPages = maxOf(
+        1,
+        (filtered.size + PAGE_SIZE - 1) / PAGE_SIZE
+    )
+
+    val currentPage = page.coerceIn(0, totalPages - 1)
+    val pageItems = filtered.drop(currentPage * PAGE_SIZE).take(PAGE_SIZE)
+
+    if (userToDelete != null) {
+        val target = userToDelete!!
+
+        AlertDialog(
+            onDismissRequest = { userToDelete = null },
+            title = { Text("Delete user?") },
+            text = {
+                Text(
+                    "Remove ${target.name}'s record from the database? " +
+                            "This does not delete their Firebase Authentication account."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        userToDelete = null
+                        busyUid = target.uid
+
+                        if (previewUsers != null) {
+                            users.removeAll { it.uid == target.uid }
+                            busyUid = null
+                        } else {
+                            userRepo.deleteUser(target.uid) { success, message ->
+                                busyUid = null
+
+                                if (success) {
+                                    users.removeAll { it.uid == target.uid }
+                                }
+
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(message)
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text("Delete", color = BlockedText)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { userToDelete = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     Scaffold(
         containerColor = Bg,
         contentColor = Brown,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
-                Snackbar(data, containerColor = Bar, contentColor = Color.White)
+                Snackbar(
+                    data,
+                    containerColor = Bar,
+                    contentColor = Color.White
+                )
             }
         },
         bottomBar = {
             AdminBottomBar(selectedTab) { index ->
                 selectedTab = index
+
                 if (index != 1) {
                     scope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
                         snackbarHostState.showSnackbar(
-                            listOf("Home", "Users", "Content", "Alerts")[index] + " screen coming soon"
+                            listOf("Home", "Users", "Content", "Alerts")[index] +
+                                    " screen coming soon"
                         )
                     }
                 }
             }
         }
     ) { padding ->
+
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -156,24 +222,41 @@ fun AdminUsersScreen() {
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
+
             Spacer(Modifier.height(12.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("ADMIN", fontSize = 11.sp, color = BrownSoft, fontWeight = FontWeight.SemiBold)
-                    Text("Users", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Brown)
+                    Text(
+                        "ADMIN",
+                        fontSize = 11.sp,
+                        color = BrownSoft,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        "Users",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Brown
+                    )
                 }
+
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = Yellow,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
                     Text(
-                        "12 active today",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        "$activeCount active users",
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        ),
                         fontSize = 11.sp,
                         color = Brown,
                         fontWeight = FontWeight.Bold
@@ -185,14 +268,34 @@ fun AdminUsersScreen() {
 
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it; page = 0 },
+                onValueChange = {
+                    query = it
+                    page = 0
+                },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search by name or email", color = BrownSoft) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search", tint = Brown) },
+                placeholder = {
+                    Text("Search by name or email", color = BrownSoft)
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = "Search",
+                        tint = Brown
+                    )
+                },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = ""; page = 0 }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = Brown)
+                        IconButton(
+                            onClick = {
+                                query = ""
+                                page = 0
+                            }
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Clear",
+                                tint = Brown
+                            )
                         }
                     }
                 },
@@ -211,78 +314,192 @@ fun AdminUsersScreen() {
 
             Spacer(Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterPill("All ${users.size}", filter == "All") { filter = "All"; page = 0 }
-                FilterPill("Active $activeCount", filter == "Active") { filter = "Active"; page = 0 }
-                FilterPill("Blocked $blockedCount", filter == "Blocked") { filter = "Blocked"; page = 0 }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterPill(
+                    "All ${users.size}",
+                    filter == "All"
+                ) {
+                    filter = "All"
+                    page = 0
+                }
+
+                FilterPill(
+                    "Active $activeCount",
+                    filter == "Active"
+                ) {
+                    filter = "Active"
+                    page = 0
+                }
+
+                FilterPill(
+                    "Blocked $blockedCount",
+                    filter == "Blocked"
+                ) {
+                    filter = "Blocked"
+                    page = 0
+                }
             }
 
             Spacer(Modifier.height(12.dp))
 
             Surface(
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 shape = RoundedCornerShape(24.dp),
                 color = Color.White,
                 border = BorderStroke(1.dp, Border)
             ) {
-                if (pageItems.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No users found", color = BrownSoft)
+                when {
+                    isLoading -> {
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = Bar)
+                        }
                     }
-                } else {
-                    LazyColumn {
-                        items(pageItems, key = { it.id }) { user ->
-                            UserRow(
-                                user = user,
-                                onToggleBlock = {
-                                    val i = users.indexOfFirst { it.id == user.id }
-                                    if (i >= 0) {
-                                        users[i] = users[i].copy(blocked = !users[i].blocked)
-                                        scope.launch {
-                                            snackbarHostState.currentSnackbarData?.dismiss()
-                                            snackbarHostState.showSnackbar(
-                                                if (users[i].blocked) "${user.name} blocked"
-                                                else "${user.name} unblocked"
-                                            )
-                                        }
-                                    }
-                                },
-                                onDelete = {
-                                    users.removeAll { it.id == user.id }
-                                    scope.launch {
-                                        snackbarHostState.currentSnackbarData?.dismiss()
-                                        snackbarHostState.showSnackbar("${user.name} deleted")
-                                    }
-                                }
+
+                    loadError -> {
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Unable to load users",
+                                color = BrownSoft
                             )
-                            HorizontalDivider(color = Border)
+                        }
+                    }
+
+                    pageItems.isEmpty() -> {
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "No users found",
+                                color = BrownSoft
+                            )
+                        }
+                    }
+
+                    else -> {
+                        LazyColumn {
+                            items(pageItems, key = { it.uid }) { user ->
+
+                                val index = users.indexOfFirst {
+                                    it.uid == user.uid
+                                }
+
+                                val avatarColor = listOf(
+                                    Yellow,
+                                    BlueTint,
+                                    BeigeTint
+                                )[(index.coerceAtLeast(0)) % 3]
+
+                                UserRow(
+                                    user = user,
+                                    avatarColor = avatarColor,
+                                    enabled = busyUid == null,
+                                    onToggleBlock = {
+                                        val newStatus = !user.blocked
+                                        busyUid = user.uid
+
+                                        if (previewUsers != null) {
+                                            val i = users.indexOfFirst {
+                                                it.uid == user.uid
+                                            }
+
+                                            if (i >= 0) {
+                                                users[i] = users[i].copy(
+                                                    blocked = newStatus
+                                                )
+                                            }
+
+                                            busyUid = null
+                                        } else {
+                                            userRepo.updateUserBlockStatus(
+                                                user.uid,
+                                                newStatus
+                                            ) { success, message ->
+
+                                                busyUid = null
+
+                                                if (success) {
+                                                    val i = users.indexOfFirst {
+                                                        it.uid == user.uid
+                                                    }
+
+                                                    if (i >= 0) {
+                                                        users[i] = users[i].copy(
+                                                            blocked = newStatus
+                                                        )
+                                                    }
+                                                }
+
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(message)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onDelete = {
+                                        userToDelete = user
+                                    }
+                                )
+
+                                HorizontalDivider(color = Border)
+                            }
                         }
                     }
                 }
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Page ${page + 1} of $totalPages",
+                    "Page ${currentPage + 1} of $totalPages",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clickable(enabled = page > 0) { page-- },
-                    color = if (page > 0) Brown else BrownSoft
+                    modifier = Modifier.clickable(
+                        enabled = currentPage > 0
+                    ) {
+                        page = currentPage - 1
+                    },
+                    color = if (currentPage > 0) Brown else BrownSoft
                 )
+
                 TextButton(
-                    onClick = { if (page < totalPages - 1) page++ },
-                    enabled = page < totalPages - 1,
+                    onClick = {
+                        if (currentPage < totalPages - 1) {
+                            page = currentPage + 1
+                        }
+                    },
+                    enabled = currentPage < totalPages - 1,
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = Brown,
                         disabledContentColor = BrownSoft
                     )
                 ) {
-                    Text("Next", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Icon(Icons.Default.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        "Next",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Icon(
+                        Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
@@ -290,16 +507,25 @@ fun AdminUsersScreen() {
 }
 
 @Composable
-private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun FilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
     Surface(
         shape = RoundedCornerShape(50),
         color = if (selected) Bar else Color.White,
         border = if (selected) null else BorderStroke(1.dp, Border),
-        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onClick() }
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable { onClick() }
     ) {
         Text(
             label,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(
+                horizontal = 16.dp,
+                vertical = 8.dp
+            ),
             color = if (selected) Color.White else Brown,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
@@ -308,36 +534,76 @@ private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun UserRow(user: AdminUser, onToggleBlock: () -> Unit, onDelete: () -> Unit) {
+private fun UserRow(
+    user: UserModel,
+    avatarColor: Color,
+    enabled: Boolean,
+    onToggleBlock: () -> Unit,
+    onDelete: () -> Unit
+) {
     var menuOpen by remember { mutableStateOf(false) }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = 14.dp,
+                end = 4.dp,
+                top = 12.dp,
+                bottom = 12.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(user.avatarColor),
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(avatarColor),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                user.name.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase(),
+                user.name
+                    .split(" ")
+                    .mapNotNull { it.firstOrNull() }
+                    .take(2)
+                    .joinToString("")
+                    .uppercase(),
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
                 color = Brown
             )
         }
+
         Spacer(Modifier.width(12.dp))
+
         Column(Modifier.weight(1f)) {
-            Text(user.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Brown)
-            Text("${user.email} · ${user.hours}h", fontSize = 11.sp, color = BrownSoft)
+            Text(
+                user.name,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = Brown
+            )
+
+            Text(
+                "${user.email} · ${user.hours}h",
+                fontSize = 11.sp,
+                color = BrownSoft
+            )
         }
 
         val bg = if (user.blocked) BlockedBg else Yellow
         val fg = if (user.blocked) BlockedText else Brown
-        Surface(shape = RoundedCornerShape(50), color = bg) {
+
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = bg
+        ) {
             Text(
                 if (user.blocked) "Blocked" else "Active",
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.padding(
+                    horizontal = 10.dp,
+                    vertical = 4.dp
+                ),
                 fontSize = 10.sp,
                 color = fg,
                 fontWeight = FontWeight.Bold
@@ -345,17 +611,42 @@ private fun UserRow(user: AdminUser, onToggleBlock: () -> Unit, onDelete: () -> 
         }
 
         Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More options", tint = BrownSoft)
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(if (user.blocked) "Unblock" else "Block", color = Brown) },
-                    onClick = { menuOpen = false; onToggleBlock() }
+            IconButton(
+                onClick = { menuOpen = true },
+                enabled = enabled
+            ) {
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = "More options",
+                    tint = BrownSoft
                 )
+            }
+
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false }
+            ) {
                 DropdownMenuItem(
-                    text = { Text("Delete", color = BlockedText) },
-                    onClick = { menuOpen = false; onDelete() }
+                    text = {
+                        Text(
+                            if (user.blocked) "Unblock" else "Block",
+                            color = Brown
+                        )
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onToggleBlock()
+                    }
+                )
+
+                DropdownMenuItem(
+                    text = {
+                        Text("Delete", color = BlockedText)
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onDelete()
+                    }
                 )
             }
         }
@@ -363,8 +654,15 @@ private fun UserRow(user: AdminUser, onToggleBlock: () -> Unit, onDelete: () -> 
 }
 
 @Composable
-private fun AdminBottomBar(selected: Int, onSelect: (Int) -> Unit) {
-    data class Item(val label: String, val icon: ImageVector)
+private fun AdminBottomBar(
+    selected: Int,
+    onSelect: (Int) -> Unit
+) {
+    data class Item(
+        val label: String,
+        val icon: ImageVector
+    )
+
     val items = listOf(
         Item("Home", Icons.Outlined.Home),
         Item("Users", Icons.Outlined.People),
@@ -372,12 +670,14 @@ private fun AdminBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         Item("Alerts", Icons.Outlined.Notifications)
     )
 
-
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(
+                horizontal = 16.dp,
+                vertical = 12.dp
+            )
     ) {
         Surface(
             shape = RoundedCornerShape(32.dp),
@@ -390,14 +690,22 @@ private fun AdminBottomBar(selected: Int, onSelect: (Int) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEachIndexed { index, item ->
+
                     val isSelected = selected == index
                     val tint = if (isSelected) Brown else Color.White
+
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(if (isSelected) Yellow else Color.Transparent)
+                            .background(
+                                if (isSelected) Yellow
+                                else Color.Transparent
+                            )
                             .clickable { onSelect(index) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(
+                                horizontal = 12.dp,
+                                vertical = 10.dp
+                            ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -406,7 +714,9 @@ private fun AdminBottomBar(selected: Int, onSelect: (Int) -> Unit) {
                             tint = tint,
                             modifier = Modifier.size(18.dp)
                         )
+
                         Spacer(Modifier.width(5.dp))
+
                         Text(
                             item.label,
                             fontSize = 11.sp,
@@ -423,5 +733,41 @@ private fun AdminBottomBar(selected: Int, onSelect: (Int) -> Unit) {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun AdminUsersPreview() {
-    LockinsafaltaTheme { AdminUsersScreen() }
+    val sampleUsers = listOf(
+        UserModel(
+            uid = "preview1",
+            name = "Aarav S.",
+            email = "aarav@mail.com",
+            hours = 42
+        ),
+        UserModel(
+            uid = "preview2",
+            name = "Sita K.",
+            email = "sita@mail.com",
+            hours = 35
+        ),
+        UserModel(
+            uid = "preview3",
+            name = "Ravi T.",
+            email = "ravi@mail.com",
+            hours = 28,
+            blocked = true
+        ),
+        UserModel(
+            uid = "preview4",
+            name = "Mina P.",
+            email = "mina@mail.com",
+            hours = 21
+        ),
+        UserModel(
+            uid = "preview5",
+            name = "Bikash G.",
+            email = "bikash@mail.com",
+            hours = 14
+        )
+    )
+
+    LockinsafaltaTheme {
+        AdminUsersScreen(previewUsers = sampleUsers)
+    }
 }
