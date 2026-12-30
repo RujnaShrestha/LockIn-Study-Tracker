@@ -37,7 +37,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.lockin_safalta.utils.AdminCredentials
 import com.example.lockin_safalta.utils.SessionManager
 import com.example.lockin_safalta.ui.theme.LockBg
 import com.example.lockin_safalta.ui.theme.LockBorder
@@ -48,6 +47,7 @@ import com.example.lockin_safalta.ui.theme.LockPink
 import com.example.lockin_safalta.ui.theme.LockRed
 import com.example.lockin_safalta.ui.theme.LockinsafaltaTheme
 import com.example.lockin_safalta.viewmodel.UserViewModel
+import com.google.firebase.auth.FirebaseAuth
 
 private val LoginError = Color(0xFFBA1A1A)
 
@@ -55,12 +55,10 @@ class LoginPage : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         enableEdgeToEdge()
 
         setContent {
             LockinsafaltaTheme {
-
                 val userViewModel: UserViewModel = viewModel()
 
                 LoginScreen(
@@ -70,84 +68,63 @@ class LoginPage : ComponentActivity() {
 
                     onLogin = { email, password, onDone ->
 
-                        if (AdminCredentials.matches(email, password)) {
+                        userViewModel.login(email, password) { success, message, _ ->
 
-                            SessionManager.setAdminLoggedIn(
-                                this@LoginPage,
-                                true
-                            )
+                            runOnUiThread {
+                                if (!success) {
+                                    onDone(false)
 
-                            onDone(true)
+                                    Toast.makeText(
+                                        this@LoginPage,
+                                        message,
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                } else {
+                                    val currentUser =
+                                        FirebaseAuth.getInstance().currentUser
 
-                            Toast.makeText(
-                                this@LoginPage,
-                                "Welcome, Admin",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                                    val adminUid =
+                                        "XhwpL6vutMS9FweJWeTV56lyCX2"
 
-                            startActivity(
-                                Intent(
-                                    this@LoginPage,
-                                    AdminDashboardActivity::class.java
-                                ).addFlags(
-                                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                                            Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                )
-                            )
+                                    val isAdmin = currentUser?.uid == adminUid
 
-                            finish()
+                                    SessionManager.setAdminLoggedIn(
+                                        this@LoginPage,
+                                        isAdmin
+                                    )
 
-                        } else {
+                                    onDone(true)
 
-                            userViewModel.login(
-                                email,
-                                password
-                            ) { success, message, _ ->
+                                    Toast.makeText(
+                                        this@LoginPage,
+                                        if (isAdmin) "Welcome, Admin"
+                                        else "Login Successful",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
 
-                                runOnUiThread {
-
-                                    onDone(success)
-
-                                    if (!success) {
-
-                                        Toast.makeText(
-                                            this@LoginPage,
-                                            message,
-                                            Toast.LENGTH_LONG
-                                        ).show()
-
+                                    val destination = if (isAdmin) {
+                                        AdminDashboardActivity::class.java
                                     } else {
-
-                                        SessionManager.setAdminLoggedIn(
-                                            this@LoginPage,
-                                            false
-                                        )
-
-                                        Toast.makeText(
-                                            this@LoginPage,
-                                            message,
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-
-                                        startActivity(
-                                            Intent(
-                                                this@LoginPage,
-                                                MotivationAndFocusPage::class.java
-                                            ).addFlags(
-                                                Intent.FLAG_ACTIVITY_NEW_TASK or
-                                                        Intent.FLAG_ACTIVITY_CLEAR_TASK
-                                            )
-                                        )
-
-                                        finish()
+                                        MotivationAndFocusPage::class.java
                                     }
+
+                                    startActivity(
+                                        Intent(
+                                            this@LoginPage,
+                                            destination
+                                        ).addFlags(
+                                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                                    Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                        )
+                                    )
+
+                                    finish()
                                 }
                             }
                         }
                     },
 
                     onForgotPassword = {
-
                         Toast.makeText(
                             this@LoginPage,
                             "Forgot password feature coming soon",
@@ -156,7 +133,6 @@ class LoginPage : ComponentActivity() {
                     },
 
                     onCreateAccount = {
-
                         startActivity(
                             Intent(
                                 this@LoginPage,
@@ -180,21 +156,10 @@ fun LoginScreen(
     initialError: Boolean = false
 ) {
 
-    var email by remember {
-        mutableStateOf("")
-    }
-
-    var password by remember {
-        mutableStateOf("")
-    }
-
-    var showError by remember {
-        mutableStateOf(initialError)
-    }
-
-    var isLoading by remember {
-        mutableStateOf(false)
-    }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var showError by remember { mutableStateOf(initialError) }
+    var isLoading by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -225,7 +190,6 @@ fun LoginScreen(
                 },
             contentAlignment = Alignment.Center
         ) {
-
             Icon(
                 imageVector = Icons.Filled.ChevronLeft,
                 contentDescription = "Back",
@@ -234,9 +198,7 @@ fun LoginScreen(
             )
         }
 
-        Spacer(
-            modifier = Modifier.height(20.dp)
-        )
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text(
             text = "Welcome back",
@@ -246,12 +208,9 @@ fun LoginScreen(
             color = LockInk
         )
 
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
+        Spacer(modifier = Modifier.height(16.dp))
 
         if (showError) {
-
             val bannerShape = RoundedCornerShape(18.dp)
 
             Row(
@@ -278,9 +237,7 @@ fun LoginScreen(
                     modifier = Modifier.size(18.dp)
                 )
 
-                Spacer(
-                    modifier = Modifier.width(10.dp)
-                )
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Text(
                     text = "Invalid email or password. Please try again.",
@@ -289,9 +246,7 @@ fun LoginScreen(
                 )
             }
 
-            Spacer(
-                modifier = Modifier.height(16.dp)
-            )
+            Spacer(modifier = Modifier.height(16.dp))
         }
 
         LoginField(
@@ -307,9 +262,7 @@ fun LoginScreen(
             isError = showError
         )
 
-        Spacer(
-            modifier = Modifier.height(14.dp)
-        )
+        Spacer(modifier = Modifier.height(14.dp))
 
         LoginField(
             label = "Password",
@@ -325,9 +278,7 @@ fun LoginScreen(
             isError = showError
         )
 
-        Spacer(
-            modifier = Modifier.height(14.dp)
-        )
+        Spacer(modifier = Modifier.height(14.dp))
 
         Text(
             text = "Forgot password?",
@@ -340,19 +291,13 @@ fun LoginScreen(
             textDecoration = TextDecoration.Underline
         )
 
-        Spacer(
-            modifier = Modifier.height(80.dp)
-        )
+        Spacer(modifier = Modifier.height(80.dp))
 
         Button(
             onClick = {
-
                 if (email.isBlank() || password.isBlank()) {
-
                     showError = true
-
                 } else {
-
                     isLoading = true
                     showError = false
 
@@ -360,7 +305,6 @@ fun LoginScreen(
                         email.trim(),
                         password
                     ) { success ->
-
                         isLoading = false
                         showError = !success
                     }
@@ -378,26 +322,18 @@ fun LoginScreen(
             colors = ButtonDefaults.buttonColors(
                 containerColor = LockBrown,
                 contentColor = Color.White,
-                disabledContainerColor = LockBrown.copy(
-                    alpha = 0.6f
-                ),
+                disabledContainerColor = LockBrown.copy(alpha = 0.6f),
                 disabledContentColor = Color.White
             )
         ) {
 
             Text(
-                text = if (isLoading) {
-                    "Logging in..."
-                } else {
-                    "Log in"
-                },
+                text = if (isLoading) "Logging in..." else "Log in",
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold
             )
 
-            Spacer(
-                modifier = Modifier.width(8.dp)
-            )
+            Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -406,9 +342,7 @@ fun LoginScreen(
             )
         }
 
-        Spacer(
-            modifier = Modifier.height(14.dp)
-        )
+        Spacer(modifier = Modifier.height(14.dp))
 
         Row(
             modifier = Modifier
@@ -434,9 +368,7 @@ fun LoginScreen(
             )
         }
 
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 
@@ -461,9 +393,7 @@ private fun LoginField(
             color = LockInk
         )
 
-        Spacer(
-            modifier = Modifier.height(6.dp)
-        )
+        Spacer(modifier = Modifier.height(6.dp))
 
         OutlinedTextField(
             value = value,
@@ -491,7 +421,6 @@ private fun LoginField(
             },
 
             singleLine = true,
-
             shape = RoundedCornerShape(50),
 
             visualTransformation = if (isPassword) {
@@ -534,11 +463,9 @@ private fun LoginField(
 )
 @Composable
 fun LoginScreenPreview() {
-
     LockinsafaltaTheme {
-
-        LoginScreen(
-            initialError = true
-        )
+        LoginScreen(initialError = true)
     }
 }
+
+
