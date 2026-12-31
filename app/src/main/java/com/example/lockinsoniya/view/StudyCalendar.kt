@@ -1,5 +1,11 @@
 package com.example.lockinsoniya.view
 
+import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import com.example.lockinsoniya.model.StudySession
+import com.example.lockinsoniya.viewmodel.SessionViewModel
+import java.util.Date
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -54,11 +60,16 @@ private val CalendarBlue = Color(0xFFC9DEEB)
 private enum class CalendarNavIcon { HOME, CLOCK, CHECK, CHART, GRID }
 
 @Composable
-fun StudyCalendarScreen(onNavigate: (Int) -> Unit = {}) {
+fun StudyCalendarScreen(
+    sessions: List<StudySession> = emptyList(),
+    completedTasks: List<Pair<Long, String>> = emptyList(),
+    onNavigate: (Int) -> Unit = {}
+) {
+    val today = Calendar.getInstance()
     // Month is zero-based: 9 = October
-    var year by rememberSaveable { mutableIntStateOf(2026) }
-    var month by rememberSaveable { mutableIntStateOf(9) }
-    var selectedDay by rememberSaveable { mutableIntStateOf(30) }
+    var year by rememberSaveable { mutableIntStateOf(today.get(Calendar.YEAR)) }
+    var month by rememberSaveable { mutableIntStateOf(today.get(Calendar.MONTH)) }
+    var selectedDay by rememberSaveable { mutableIntStateOf(today.get(Calendar.DAY_OF_MONTH)) }
 
     fun changeMonth(step: Int) {
         val date = GregorianCalendar(year, month, 1)
@@ -98,7 +109,7 @@ fun StudyCalendarScreen(onNavigate: (Int) -> Unit = {}) {
                 onNext = { changeMonth(1) },
                 onDayClick = { selectedDay = it }
             )
-            CalendarDayCard(year, month, selectedDay)
+            CalendarDayCard(year, month, selectedDay, sessions, completedTasks)
         }
 
         CalendarBottomBar(onNavigate)
@@ -202,10 +213,21 @@ private fun CalendarArrow(symbol: String, label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CalendarDayCard(year: Int, month: Int, day: Int) {
+private fun CalendarDayCard(
+    year: Int,
+    month: Int,
+    day: Int,
+    sessions: List<StudySession>,
+    completedTasks: List<Pair<Long, String>>
+) {
     val date = GregorianCalendar(year, month, day)
+    val key = SimpleDateFormat("yyyyMMdd", Locale.ENGLISH)
+    val selected = key.format(date.time)
     val title = SimpleDateFormat("EEE d MMM", Locale.ENGLISH).format(date.time)
-    val hasSession = year == 2026 && month == 9 && day == 30
+    val time = SimpleDateFormat("HH:mm", Locale.ENGLISH)
+    val daySessions = sessions.filter { key.format(Date(it.startTime)) == selected }
+    val dayTasks = completedTasks.filter { key.format(Date(it.first)) == selected }
+    val minutes = daySessions.sumOf { (it.endTime - it.startTime) / 60000 }
 
     CalendarCard {
         Row(
@@ -214,15 +236,21 @@ private fun CalendarDayCard(year: Int, month: Int, day: Int) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = CalendarText)
-                Text(
-                    if (hasSession) "Physics session · 10:00 – 12:00" else "No study sessions",
-                    fontSize = 11.sp,
-                    color = CalendarMuted
-                )
+                if (daySessions.isEmpty()) {
+                    Text("No study sessions", fontSize = 11.sp, color = CalendarMuted)
+                }
+                daySessions.forEach {
+                    Text(
+                        "${it.subjectName} session · ${time.format(Date(it.startTime))} – ${time.format(Date(it.endTime))}",
+                        fontSize = 11.sp,
+                        color = CalendarMuted
+                    )
+                }
             }
-            if (hasSession) {
+            if (daySessions.isNotEmpty()) {
+                val length = if (minutes % 60 == 0L) "${minutes / 60}h" else "${minutes / 60}h ${minutes % 60}m"
                 Text(
-                    "2h",
+                    length,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = CalendarText,
@@ -233,16 +261,10 @@ private fun CalendarDayCard(year: Int, month: Int, day: Int) {
             }
         }
 
-        if (hasSession) {
+        if (dayTasks.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            Text(
-                "Completed tasks",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = CalendarText
-            )
-            CalendarTask("Submit lab report")
-            CalendarTask("Read chapter 6")
+            Text("Completed tasks", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CalendarText)
+            dayTasks.forEach { CalendarTask(it.second) }
         }
     }
 }
@@ -379,11 +401,20 @@ fun StudyCalendarScreenPreview() {
 }
 
 class StudyCalendar : ComponentActivity() {
+    private val viewModel: SessionViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            LaunchedEffect(viewModel.error) {
+                viewModel.error?.let { Toast.makeText(this@StudyCalendar, it, Toast.LENGTH_LONG).show() }
+            }
             StudyCalendarScreen(
+                sessions = viewModel.sessions,
+                completedTasks = viewModel.tasks
+                    .filter { it.done && it.completedAt > 0 }
+                    .map { it.completedAt to it.title },
                 onNavigate = { index ->
                     when (index) {
                         0 -> startActivity(Intent(this, todolist::class.java))
