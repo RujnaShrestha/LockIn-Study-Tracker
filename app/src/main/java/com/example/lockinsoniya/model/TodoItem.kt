@@ -6,5 +6,6 @@ data class TodoItem(
     val due: String = "",
     val colorIndex: Int = 0,
     val done: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val completedAt: Long = 0L
 )
