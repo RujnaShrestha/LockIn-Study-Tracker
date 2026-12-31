@@ -4,3 +4,7 @@
 .gradle/
 .idea/
 local.properties
+
+build/
+.gradle/
+local.properties
