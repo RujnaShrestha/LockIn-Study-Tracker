@@ -28,23 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.lockin_safalta.model.UserModel
 import com.example.lockin_safalta.repo.UserRepoImpl
-import com.example.lockin_safalta.ui.theme.LockBeige
-import com.example.lockin_safalta.ui.theme.LockBg
-import com.example.lockin_safalta.ui.theme.LockBlue
-import com.example.lockin_safalta.ui.theme.LockBorder
-import com.example.lockin_safalta.ui.theme.LockBrown
-import com.example.lockin_safalta.ui.theme.LockInk
-import com.example.lockin_safalta.ui.theme.LockMuted
-import com.example.lockin_safalta.ui.theme.LockPink
-import com.example.lockin_safalta.ui.theme.LockRed
-import com.example.lockin_safalta.ui.theme.LockYellow
-import com.example.lockin_safalta.ui.theme.LockinsafaltaTheme
+import com.example.lockin_safalta.ui.theme.*
 import kotlinx.coroutines.launch
 
 private val Bg = LockBg
@@ -61,13 +52,18 @@ private val Border = LockBorder
 private const val PAGE_SIZE = 5
 
 class AdminUserActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
             LockinsafaltaTheme {
-                AdminUsersScreen()
+                AdminUsersScreen(
+                    onHome = {
+                        finish()
+                    }
+                )
             }
         }
     }
@@ -75,16 +71,27 @@ class AdminUserActivity : ComponentActivity() {
 
 @Composable
 fun AdminUsersScreen(
-    previewUsers: List<UserModel>? = null
+    previewUsers: List<UserModel>? = null,
+    onHome: () -> Unit = {}
 ) {
-    val userRepo = remember { UserRepoImpl() }
-    val users = remember { mutableStateListOf<UserModel>() }
+    val isPreview = LocalInspectionMode.current || previewUsers != null
+
+    val userRepo = remember(isPreview) {
+        if (isPreview) null else UserRepoImpl()
+    }
+
+    val users = remember {
+        mutableStateListOf<UserModel>().apply {
+            if (previewUsers != null) {
+                addAll(previewUsers)
+            }
+        }
+    }
 
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("All") }
     var page by remember { mutableIntStateOf(0) }
-    var selectedTab by remember { mutableIntStateOf(1) }
-    var isLoading by remember { mutableStateOf(true) }
+    var isLoading by remember { mutableStateOf(!isPreview) }
     var loadError by remember { mutableStateOf(false) }
     var userToDelete by remember { mutableStateOf<UserModel?>(null) }
     var busyUid by remember { mutableStateOf<String?>(null) }
@@ -92,26 +99,21 @@ fun AdminUsersScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    fun loadUsers() {
-        if (previewUsers != null) {
+    LaunchedEffect(isPreview) {
+        if (isPreview) {
             users.clear()
-            users.addAll(previewUsers)
+            users.addAll(previewUsers ?: emptyList())
             isLoading = false
-            return
+        } else {
+            isLoading = true
+            loadError = false
+
+            userRepo?.getAllUsers { result ->
+                users.clear()
+                users.addAll(result)
+                isLoading = false
+            }
         }
-
-        isLoading = true
-        loadError = false
-
-        userRepo.getAllUsers { result ->
-            users.clear()
-            users.addAll(result)
-            isLoading = false
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        loadUsers()
     }
 
     val activeCount = users.count { !it.blocked }
@@ -137,14 +139,21 @@ fun AdminUsersScreen(
     )
 
     val currentPage = page.coerceIn(0, totalPages - 1)
-    val pageItems = filtered.drop(currentPage * PAGE_SIZE).take(PAGE_SIZE)
+
+    val pageItems = filtered
+        .drop(currentPage * PAGE_SIZE)
+        .take(PAGE_SIZE)
 
     if (userToDelete != null) {
         val target = userToDelete!!
 
         AlertDialog(
-            onDismissRequest = { userToDelete = null },
-            title = { Text("Delete user?") },
+            onDismissRequest = {
+                userToDelete = null
+            },
+            title = {
+                Text("Delete user?")
+            },
             text = {
                 Text(
                     "Remove ${target.name}'s record from the database? " +
@@ -157,15 +166,19 @@ fun AdminUsersScreen(
                         userToDelete = null
                         busyUid = target.uid
 
-                        if (previewUsers != null) {
-                            users.removeAll { it.uid == target.uid }
+                        if (isPreview || userRepo == null) {
+                            users.removeAll {
+                                it.uid == target.uid
+                            }
                             busyUid = null
                         } else {
                             userRepo.deleteUser(target.uid) { success, message ->
                                 busyUid = null
 
                                 if (success) {
-                                    users.removeAll { it.uid == target.uid }
+                                    users.removeAll {
+                                        it.uid == target.uid
+                                    }
                                 }
 
                                 scope.launch {
@@ -175,11 +188,18 @@ fun AdminUsersScreen(
                         }
                     }
                 ) {
-                    Text("Delete", color = BlockedText)
+                    Text(
+                        "Delete",
+                        color = BlockedText
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { userToDelete = null }) {
+                TextButton(
+                    onClick = {
+                        userToDelete = null
+                    }
+                ) {
                     Text("Cancel")
                 }
             }
@@ -199,16 +219,24 @@ fun AdminUsersScreen(
             }
         },
         bottomBar = {
-            AdminBottomBar(selectedTab) { index ->
-                selectedTab = index
+            AdminBottomBar(selected = 1) { index ->
+                when (index) {
+                    0 -> onHome()
 
-                if (index != 1) {
-                    scope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(
-                            listOf("Home", "Users", "Content", "Alerts")[index] +
-                                    " screen coming soon"
-                        )
+                    1 -> Unit
+
+                    2, 3 -> {
+                        scope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+
+                            snackbarHostState.showSnackbar(
+                                if (index == 2) {
+                                    "Content screen coming soon"
+                                } else {
+                                    "Alerts screen coming soon"
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -230,6 +258,7 @@ fun AdminUsersScreen(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+
                 Column {
                     Text(
                         "ADMIN",
@@ -274,7 +303,10 @@ fun AdminUsersScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = {
-                    Text("Search by name or email", color = BrownSoft)
+                    Text(
+                        "Search by name or email",
+                        color = BrownSoft
+                    )
                 },
                 leadingIcon = {
                     Icon(
@@ -388,7 +420,10 @@ fun AdminUsersScreen(
 
                     else -> {
                         LazyColumn {
-                            items(pageItems, key = { it.uid }) { user ->
+                            items(
+                                pageItems,
+                                key = { it.uid }
+                            ) { user ->
 
                                 val index = users.indexOfFirst {
                                     it.uid == user.uid
@@ -398,7 +433,7 @@ fun AdminUsersScreen(
                                     Yellow,
                                     BlueTint,
                                     BeigeTint
-                                )[(index.coerceAtLeast(0)) % 3]
+                                )[index.coerceAtLeast(0) % 3]
 
                                 UserRow(
                                     user = user,
@@ -408,7 +443,7 @@ fun AdminUsersScreen(
                                         val newStatus = !user.blocked
                                         busyUid = user.uid
 
-                                        if (previewUsers != null) {
+                                        if (isPreview || userRepo == null) {
                                             val i = users.indexOfFirst {
                                                 it.uid == user.uid
                                             }
@@ -465,6 +500,7 @@ fun AdminUsersScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+
                 Text(
                     "Page ${currentPage + 1} of $totalPages",
                     fontSize = 12.sp,
@@ -474,7 +510,11 @@ fun AdminUsersScreen(
                     ) {
                         page = currentPage - 1
                     },
-                    color = if (currentPage > 0) Brown else BrownSoft
+                    color = if (currentPage > 0) {
+                        Brown
+                    } else {
+                        BrownSoft
+                    }
                 )
 
                 TextButton(
@@ -518,7 +558,9 @@ private fun FilterPill(
         border = if (selected) null else BorderStroke(1.dp, Border),
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .clickable { onClick() }
+            .clickable {
+                onClick()
+            }
     ) {
         Text(
             label,
@@ -554,6 +596,7 @@ private fun UserRow(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
+
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -612,7 +655,9 @@ private fun UserRow(
 
         Box {
             IconButton(
-                onClick = { menuOpen = true },
+                onClick = {
+                    menuOpen = true
+                },
                 enabled = enabled
             ) {
                 Icon(
@@ -624,8 +669,11 @@ private fun UserRow(
 
             DropdownMenu(
                 expanded = menuOpen,
-                onDismissRequest = { menuOpen = false }
+                onDismissRequest = {
+                    menuOpen = false
+                }
             ) {
+
                 DropdownMenuItem(
                     text = {
                         Text(
@@ -641,7 +689,10 @@ private fun UserRow(
 
                 DropdownMenuItem(
                     text = {
-                        Text("Delete", color = BlockedText)
+                        Text(
+                            "Delete",
+                            color = BlockedText
+                        )
                     },
                     onClick = {
                         menuOpen = false
@@ -701,7 +752,9 @@ private fun AdminBottomBar(
                                 if (isSelected) Yellow
                                 else Color.Transparent
                             )
-                            .clickable { onSelect(index) }
+                            .clickable {
+                                onSelect(index)
+                            }
                             .padding(
                                 horizontal = 12.dp,
                                 vertical = 10.dp
@@ -768,6 +821,8 @@ fun AdminUsersPreview() {
     )
 
     LockinsafaltaTheme {
-        AdminUsersScreen(previewUsers = sampleUsers)
+        AdminUsersScreen(
+            previewUsers = sampleUsers
+        )
     }
 }
