@@ -79,6 +79,7 @@ class todolist : ComponentActivity() {
                     onDelete = viewModel::delete,
                     onTabSelected = { index ->
                         if (index == 3) startActivity(Intent(this@todolist, StudyStreaks::class.java))
+                        if (index == 4) startActivity(Intent(this@todolist, StudyJournal::class.java))
                     }
                 )
             }
