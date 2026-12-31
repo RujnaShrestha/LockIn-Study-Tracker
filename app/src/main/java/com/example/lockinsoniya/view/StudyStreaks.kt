@@ -211,28 +211,26 @@ fun StudyStreakScreen(
 @Composable
 private fun DayDot(label: String, done: Boolean, onClick: () -> Unit = {}) {
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(label, fontSize = 11.sp, color = StreakInk, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(6.dp))
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(if (done) StreakInk else StreakEmpty),
-            contentAlignment = Alignment.Center
+        Surface(
+            shape = CircleShape,
+            color = if (done) StreakInk else StreakEmpty,
+            border = BorderStroke(1.dp, StreakBorder),
+            modifier = Modifier.size(36.dp),
+            onClick = onClick
         ) {
-            if (done) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
+            Box(contentAlignment = Alignment.Center) {
+                if (done) {
+                    Icon(
+                        Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
