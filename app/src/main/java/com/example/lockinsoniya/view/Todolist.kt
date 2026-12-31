@@ -80,6 +80,7 @@ class todolist : ComponentActivity() {
                     onTabSelected = { index ->
                         if (index == 3) startActivity(Intent(this@todolist, StudyStreaks::class.java))
                         if (index == 4) startActivity(Intent(this@todolist, StudyJournal::class.java))
+                        if (index == 1) startActivity(Intent(this@todolist, StudyCalendar::class.java))
                     }
                 )
             }
