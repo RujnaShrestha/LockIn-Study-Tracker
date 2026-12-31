@@ -1,5 +1,13 @@
 package com.example.lockinsoniya.view
 
+import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import com.example.lockinsoniya.model.StudySession
+import com.example.lockinsoniya.viewmodel.SessionViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,15 +57,54 @@ private val StatsPointYellow = Color(0xFFFDEFB8)
 private val StatsPointBlue = Color(0xFFC5DCE8)
 
 class StudyStatistics : ComponentActivity() {
+    private val viewModel: SessionViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             LockInSoniyaTheme {
-                StatisticsScreen()
+                LaunchedEffect(viewModel.error) {
+                    viewModel.error?.let { Toast.makeText(this@StudyStatistics, it, Toast.LENGTH_LONG).show() }
+                }
+                LiveStatistics(viewModel.sessions)
             }
         }
     }
+}
+
+// Turns saved sessions into the numbers shown on the screen
+@Composable
+private fun LiveStatistics(sessions: List<StudySession>) {
+    val day = 86_400_000L
+    val now = System.currentTimeMillis()
+    fun minutes(list: List<StudySession>) = list.sumOf { (it.endTime - it.startTime) / 60000 }
+    fun text(m: Long) = "${m / 60}h ${m % 60}m"
+
+    val total = minutes(sessions)
+    val days = sessions.minOfOrNull { it.startTime }?.let { (now - it) / day + 1 } ?: 1L
+    val colors = listOf(StatsInk, Color(0xFFC5DCE8), StatsYellow)
+    val top = sessions.groupBy { it.subjectName }
+        .map { it.key to minutes(it.value) }
+        .sortedByDescending { it.second }
+        .take(3)
+        .mapIndexed { i, (name, m) -> SubjectHours(name, ((m + 30) / 60).toInt(), colors[i]) }
+
+    // Oldest week first, newest week last
+    val weeks = (7 downTo 0).map { ago ->
+        minutes(sessions.filter { (now - it.startTime) / (7 * day) == ago.toLong() })
+    }
+    val busiest = weeks.maxOf { it }.coerceAtLeast(1L)
+    val month = SimpleDateFormat("MMM", Locale.ENGLISH)
+
+    StatisticsScreen(
+        totalStudy = text(total),
+        dailyAverage = text(total / days),
+        subjects = top,
+        trend = weeks.map { it.toFloat() / busiest },
+        startLabel = month.format(Date(now - 49 * day)),
+        endLabel = month.format(Date(now))
+    )
 }
 
 data class SubjectHours(val name: String, val hours: Int, val color: Color)
@@ -76,7 +123,7 @@ fun StatisticsScreen(
     endLabel: String = "Oct",
     onTabSelected: (Int) -> Unit = {}
 ) {
-    val maxHours = (subjects.maxOfOrNull { it.hours } ?: 1).toFloat()
+    val maxHours = (subjects.maxOfOrNull { it.hours } ?: 1).coerceAtLeast(1).toFloat()
 
     Box(
         modifier = Modifier
