@@ -60,7 +60,7 @@ class TodoViewModel : ViewModel() {
     fun toggle(taskId: String) {
         val id = uid ?: return
         val task = tasks.find { it.id == taskId } ?: return
-        todoRepo.update(id, taskId, mapOf("done" to !task.done), onError)
+        todoRepo.update(id, taskId, mapOf("done" to !task.done, "completedAt" to if (task.done) 0L else System.currentTimeMillis()), onError)
         if (!task.done) streakRepo.recordStudy(id, onError)
     }
 
