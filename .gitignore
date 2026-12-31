@@ -1,3 +1,6 @@
 
 *.class
 *.dex
+.gradle/
+.idea/
+local.properties
