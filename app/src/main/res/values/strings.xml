@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">LockInSoniya</string>
+    <string name="title_activity_study_streaks">StudyStreaks</string>
+    <string name="title_activity_study_calendar">StudyCalendar</string>
+    <string name="title_activity_todolist">todolist</string>
+    <string name="title_activity_weekly_report">WeeklyReport</string>
+    <string name="title_activity_study_statistics">StudyStatistics</string>
+    <string name="title_activity_study_journal">StudyJournal</string>
+    <string name="title_activity_admin_session">AdminSession</string>
+    <string name="title_activity_reminders">Reminders</string>
+    <string name="title_activity_admin_session_and_logout">AdminSessionAndLogout</string>
+</resources>
