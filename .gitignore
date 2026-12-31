@@ -1,6 +1,7 @@
 
 *.class
 *.dex
+<<<<<<< HEAD
 .gradle/
 .idea/
 local.properties
@@ -8,3 +9,5 @@ local.properties
 build/
 .gradle/
 local.properties
+=======
+>>>>>>> origin/development
