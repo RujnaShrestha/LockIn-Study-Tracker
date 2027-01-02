@@ -1,9 +1,21 @@
 package com.example.lockin.view
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import com.example.lockin.viewmodel.GoalViewModel
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,12 +69,29 @@ import com.example.lockin.ui.theme.CreamLight
 import com.example.lockin.ui.theme.LockInTheme
 
 class DailyGoals : ComponentActivity() {
+
+    private val viewModel: GoalViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             LockInTheme {
-                DailyGoalsBody(onBack = { finish() })
+                val context = LocalContext.current
+
+                LaunchedEffect(viewModel.message) {
+                    viewModel.message?.let {
+                        Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+                        viewModel.clearMessage()
+                    }
+                }
+
+                DailyGoalsBody(
+                    goalMinutes = viewModel.goal.dailyMinutes,
+                    todayMinutes = viewModel.todayMinutes,
+                    onBack = { finish() },
+                    onSave = { viewModel.saveGoal(it) }
+                )
             }
         }
     }
@@ -70,140 +99,152 @@ class DailyGoals : ComponentActivity() {
 
 @Composable
 fun DailyGoalsBody(
+    goalMinutes: Int,
+    todayMinutes: Int,
     onBack: () -> Unit = {},
-    onSave: () -> Unit = {}
+    onSave: (Int) -> Unit = {}
 ) {
-    var selectedGoal by remember { mutableStateOf("4 hrs") }
+    var pickedMinutes by remember(goalMinutes) { mutableIntStateOf(goalMinutes) }
+    var showCustom by remember { mutableStateOf(false) }
+    val presets = listOf("2 hrs" to 120, "4 hrs" to 240, "6 hrs" to 360)
+    val reached = todayMinutes >= goalMinutes
+    val progress = (todayMinutes.toFloat() / goalMinutes.coerceAtLeast(1)).coerceIn(0f, 1f)
     var selectedNav by remember { mutableStateOf("Home") }
 
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
         Column(modifier = Modifier.fillMaxSize().background(color = CreamLight)) {
             Spacer(modifier = Modifier.height(48.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp)
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.size(50.dp).border(1.dp, CardBorder, CircleShape),
-                    colors = IconButtonDefaults.iconButtonColors(containerColor = Color.White, contentColor = Chocopie)
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp)
                 ) {
-                    Icon(
-                        painterResource(id = R.drawable.baseline_arrow_back_ios_24),
-                        contentDescription = "Back",
-                        modifier = Modifier.size(23.dp).padding(start = 4.dp)
-                    )
-                }
-                Text(
-                    "Daily Goals",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Chocopie,
-                    modifier = Modifier.weight(1f).padding(start = 14.dp)
-                )
-            }
-
-            Text(
-                "Pick a daily study target to stay motivated.",
-                fontSize = 15.sp,
-                color = Chocopie,
-                modifier = Modifier.padding(start = 20.dp, bottom = 12.dp)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf("2 hrs", "4 hrs", "6 hrs", "Custom").forEach { goal ->
-                    val selected = goal == selectedGoal
-                    TextButton(
-                        onClick = { selectedGoal = goal },
-                        modifier = Modifier.weight(1f).height(46.dp)
-                            .border(1.dp, if (selected) Chocopie else CardBorder, RoundedCornerShape(20.dp)),
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(0.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            containerColor = if (selected) Chocopie else Color.White,
-                            contentColor = if (selected) Color.White else Chocopie
-                        )
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(50.dp).border(1.dp, CardBorder, CircleShape),
+                        colors = IconButtonDefaults.iconButtonColors(containerColor = Color.White, contentColor = Chocopie)
                     ) {
-                        Text(goal, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-
-            Card(
-                shape = RoundedCornerShape(28.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, CardBorder),
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(modifier = Modifier.size(168.dp).clip(CircleShape).background(Blue))
-                        CircularProgressIndicator(
-                            progress = { 0.67f },
-                            modifier = Modifier.size(190.dp),
-                            color = Chocopie,
-                            trackColor = Blue,
-                            strokeWidth = 22.dp,
-                            strokeCap = StrokeCap.Butt
+                        Icon(
+                            painterResource(id = R.drawable.baseline_arrow_back_ios_24),
+                            contentDescription = "Back",
+                            modifier = Modifier.size(23.dp).padding(start = 4.dp)
                         )
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("2h 40m", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Chocopie)
-                            Text("of 4h", fontSize = 12.sp, color = Chocopie)
-                        }
                     }
                     Text(
-                        "1h 20m left to reach today's goal",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
+                        "Daily Goal",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
                         color = Chocopie,
-                        modifier = Modifier.padding(top = 20.dp)
+                        modifier = Modifier.weight(1f).padding(start = 14.dp)
                     )
                 }
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp)
-                    .clip(shape = RoundedCornerShape(20.dp)).background(color = Butter).padding(all = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White),
-                    contentAlignment = Alignment.Center
+                Text(
+                    "Pick a daily study target to stay motivated.",
+                    fontSize = 15.sp,
+                    color = Chocopie,
+                    modifier = Modifier.padding(start = 20.dp, bottom = 12.dp)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    (presets + ("Custom" to 0)).forEach { (label, minutes) ->
+                        val selected = if (minutes == 0) presets.none { it.second == pickedMinutes }
+                        else minutes == pickedMinutes
+                        TextButton(
+                            onClick = { if (minutes == 0) showCustom = true else pickedMinutes = minutes },
+                            modifier = Modifier.weight(1f).height(46.dp)
+                                .border(1.dp, if (selected) Chocopie else CardBorder, RoundedCornerShape(20.dp)),
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(0.dp),
+                            colors = ButtonDefaults.textButtonColors(
+                                containerColor = if (selected) Chocopie else Color.White,
+                                contentColor = if (selected) Color.White else Chocopie
+                            )
+                        ) {
+                            Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                Card(
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, CardBorder),
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.size(168.dp).clip(CircleShape).background(Blue))
+                            CircularProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.size(190.dp),
+                                color = Chocopie,
+                                trackColor = Blue,
+                                strokeWidth = 22.dp,
+                                strokeCap = StrokeCap.Butt
+                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(goalText(todayMinutes), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Chocopie)
+                                Text("of ${goalText(goalMinutes)}", fontSize = 12.sp, color = Chocopie)
+                            }
+                        }
+                        Text(
+                            if (reached) "You reached today's goal"
+                            else "${goalText(goalMinutes - todayMinutes)} left to reach today's goal",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Chocopie,
+                            modifier = Modifier.padding(top = 20.dp)
+                        )
+                    }
+                }
+
+                if (reached) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp)
+                            .clip(shape = RoundedCornerShape(20.dp)).background(color = Butter).padding(all = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                painterResource(id = R.drawable.baseline_emoji_events_24),
+                                contentDescription = "Trophy",
+                                tint = Chocopie,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.padding(start = 12.dp)) {
+                            Text("Goal reached!", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Chocopie)
+                            Text("You hit ${goalText(goalMinutes)} today.", fontSize = 12.sp, color = Chocopie)
+                        }
+                    }
+                }
+
+                ElevatedButton(
+                    onClick = { onSave(pickedMinutes) },
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp).height(54.dp),
+                    shape = RoundedCornerShape(27.dp),
+                    colors = ButtonDefaults.elevatedButtonColors(containerColor = Chocopie, contentColor = Color.White)
                 ) {
                     Icon(
-                        painterResource(id = R.drawable.baseline_emoji_events_24),
-                        contentDescription = "Trophy",
-                        tint = Chocopie,
-                        modifier = Modifier.size(22.dp)
+                        painterResource(id = R.drawable.baseline_track_changes_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
                     )
+                    Text("Save goal", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
                 }
-                Column(modifier = Modifier.padding(start = 12.dp)) {
-                    Text("Goal reached!", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Chocopie)
-                    Text("Shown automatically once you hit 4h today.", fontSize = 12.sp, color = Chocopie)
-                }
-            }
 
-            ElevatedButton(
-                onClick = onSave,
-                modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp).height(54.dp),
-                shape = RoundedCornerShape(27.dp),
-                colors = ButtonDefaults.elevatedButtonColors(containerColor = Chocopie, contentColor = Color.White)
-            ) {
-                Icon(
-                    painterResource(id = R.drawable.baseline_track_changes_24),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text("Save goal", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
-
-            Spacer(modifier = Modifier.weight(1f))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -221,6 +262,56 @@ fun DailyGoalsBody(
                 GoalNavButton(R.drawable.baseline_grid_view_24, "More", selectedNav == "More") { selectedNav = "More" }
             }
         }
+    }
+
+    if (showCustom) {
+        var hours by remember { mutableStateOf((pickedMinutes / 60).toString()) }
+        var mins by remember { mutableStateOf((pickedMinutes % 60).toString()) }
+        val total = (hours.toIntOrNull() ?: 0) * 60 + (mins.toIntOrNull() ?: 0)
+        val numberKeys = KeyboardOptions(keyboardType = KeyboardType.Number)
+
+        AlertDialog(
+            onDismissRequest = { showCustom = false },
+            title = { Text("Custom goal") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = hours,
+                        onValueChange = { if (it.length <= 2) hours = it.filter(Char::isDigit) },
+                        label = { Text("Hours") },
+                        keyboardOptions = numberKeys,
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = mins,
+                        onValueChange = { if (it.length <= 2) mins = it.filter(Char::isDigit) },
+                        label = { Text("Minutes") },
+                        keyboardOptions = numberKeys,
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickedMinutes = total
+                        showCustom = false
+                    },
+                    enabled = total in 1..1440
+                ) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { showCustom = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+private fun goalText(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> "${m}m"
+        m == 0 -> "${h}h"
+        else -> "${h}h ${m}m"
     }
 }
 
@@ -241,5 +332,7 @@ fun GoalNavButton(icon: Int, label: String, selected: Boolean, onClick: () -> Un
 @Preview
 @Composable
 fun DailyGoalsPreview() {
-    DailyGoalsBody()
+    LockInTheme {
+        DailyGoalsBody(goalMinutes = 240, todayMinutes = 160)
+    }
 }
