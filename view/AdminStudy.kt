@@ -1,9 +1,16 @@
 package com.example.lockin.view
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.example.lockin.model.AdminStatsModel
+import com.example.lockin.viewmodel.AdminStudyViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -56,14 +63,35 @@ import com.example.lockin.ui.theme.LockInTheme
 import com.example.lockin.ui.theme.Track
 
 class AdminStudyActivity : ComponentActivity() {
+
+    private val viewModel: AdminStudyViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             LockInTheme {
+                val context = LocalContext.current
+
+                LaunchedEffect(viewModel.message) {
+                    viewModel.message?.takeUnless { "Permission denied" in it }?.let {
+                        Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                        viewModel.clearMessage()
+                    }
+                }
+
                 AdminStudyActivityBody(
+                    stats = viewModel.stats,
+                    selectedTab = viewModel.selectedTab,
+                    onTabChange = { viewModel.selectedTab = it },
                     onBack = { finish() },
-                    onReport = { }
+                    onReport = {
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, viewModel.report())
+                        }
+                        startActivity(Intent.createChooser(share, "Share report"))
+                    }
                 )
             }
         }
@@ -72,10 +100,12 @@ class AdminStudyActivity : ComponentActivity() {
 
 @Composable
 fun AdminStudyActivityBody(
+    stats: AdminStatsModel,
+    selectedTab: String = "Week",
+    onTabChange: (String) -> Unit = {},
     onBack: () -> Unit = {},
     onReport: () -> Unit = {}
 ) {
-    var selectedTab by remember { mutableStateOf("Week") }
     var selectedNav by remember { mutableStateOf("Home") }
 
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
@@ -137,7 +167,7 @@ fun AdminStudyActivityBody(
                     listOf("Week", "Month", "All time").forEach { tab ->
                         val selected = tab == selectedTab
                         TextButton(
-                            onClick = { selectedTab = tab },
+                            onClick = { onTabChange(tab) },
                             modifier = Modifier.weight(1f).height(34.dp),
                             shape = RoundedCornerShape(17.dp),
                             contentPadding = PaddingValues(0.dp),
@@ -155,9 +185,9 @@ fun AdminStudyActivityBody(
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    StatCard("550h", "Study hours", Butter, Modifier.weight(1f))
-                    StatCard("12", "Active today", Color.White, Modifier.weight(1f))
-                    StatCard("43%", "Engagement", Blue, Modifier.weight(1f))
+                    StatCard(stats.studyHours, "Study hours", Butter, Modifier.weight(1f))
+                    StatCard("${stats.activeToday}", "Active today", Color.White, Modifier.weight(1f))
+                    StatCard("${stats.engagement}%", "Engagement", Blue, Modifier.weight(1f))
                 }
 
                 SectionCard {
@@ -167,11 +197,16 @@ fun AdminStudyActivityBody(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("HOURS STUDIED PER DAY", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Chocopie)
-                        Box(
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Butter)
-                                .padding(horizontal = 10.dp, vertical = 3.dp)
-                        ) {
-                            Text("+18% vs last week", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Chocopie)
+                        stats.weekChange?.let { change ->
+                            Box(
+                                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Butter)
+                                    .padding(horizontal = 10.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    "${if (change >= 0) "+" else ""}$change% vs last week",
+                                    fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Chocopie
+                                )
+                            }
                         }
                     }
 
@@ -179,21 +214,27 @@ fun AdminStudyActivityBody(
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        DayBar("Mon", 40, false, Modifier.weight(1f))
-                        DayBar("Tue", 54, false, Modifier.weight(1f))
-                        DayBar("Wed", 34, false, Modifier.weight(1f))
-                        DayBar("Thu", 64, true, Modifier.weight(1f))
-                        DayBar("Fri", 61, false, Modifier.weight(1f))
-                        DayBar("Sat", 46, false, Modifier.weight(1f), Butter)
-                        DayBar("Sun", 36, false, Modifier.weight(1f))
+                        val most = stats.dayMinutes.max().coerceAtLeast(1)
+                        listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { index, day ->
+                            DayBar(
+                                day,
+                                (stats.dayMinutes[index] * 64 / most).toInt().coerceAtLeast(4),
+                                index == stats.todayIndex,
+                                Modifier.weight(1f),
+                                if (day == "Sat") Butter else Blue
+                            )
+                        }
                     }
                 }
 
                 SectionCard {
                     Text("MOST STUDIED SUBJECTS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Chocopie)
-                    SubjectProgress("Mathematics", 35, Chocopie)
-                    SubjectProgress("Physics", 28, Blue)
-                    SubjectProgress("Chemistry", 19, Butter)
+                    if (stats.topSubjects.isEmpty()) {
+                        Text("Waiting for study sessions", fontSize = 13.sp, color = Chocopie, modifier = Modifier.padding(top = 12.dp))
+                    }
+                    stats.topSubjects.forEachIndexed { index, subject ->
+                        SubjectProgress(subject.name, subject.percent, listOf(Chocopie, Blue, Butter)[index])
+                    }
                 }
 
                 SectionCard {
@@ -204,9 +245,19 @@ fun AdminStudyActivityBody(
                         Text("MOST ACTIVE USERS", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Chocopie)
                         Text("Top streaks", fontSize = 11.sp, color = Chocopie)
                     }
-                    UserRow("AK", "Aisha Khan", "14d streak", "34h", Butter, Chocopie, Blue)
-                    UserRow("LM", "Liam Mercer", "11d streak", "29h", Blue, Chocopie, Butter)
-                    UserRow("SC", "Sofia Chen", "9d streak", "26h", Chocopie, Color.White, Track)
+                    if (stats.topUsers.isEmpty()) {
+                        Text("Waiting for users", fontSize = 13.sp, color = Chocopie, modifier = Modifier.padding(top = 12.dp))
+                    }
+                    stats.topUsers.forEachIndexed { index, user ->
+                        val initials = user.name.split(" ").filter { it.isNotBlank() }
+                            .take(2).joinToString("") { it.take(1).uppercase() }
+                        UserRow(
+                            initials, user.name, "${user.streak}d streak", user.hours,
+                            listOf(Butter, Blue, Chocopie)[index],
+                            if (index == 2) Color.White else Chocopie,
+                            listOf(Blue, Butter, Track)[index]
+                        )
+                    }
                 }
 
                 ElevatedButton(
@@ -361,5 +412,7 @@ fun NavItem(icon: Int, label: String, selected: Boolean, onClick: () -> Unit) {
 @Preview
 @Composable
 fun AdminStudyActivityPreview() {
-    AdminStudyActivityBody()
+    LockInTheme {
+        AdminStudyActivityBody(AdminStatsModel())
+    }
 }
